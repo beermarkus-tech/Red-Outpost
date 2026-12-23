@@ -1,5 +1,7 @@
 # Kurzer Durchlauf: landen, sammeln, bauen, Raum prüfen
-import os;exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'helfer.py')).read())
+import os,sys;D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.path.join(os.path.dirname(D),'tools'));from build import stand
+da,live,neu=stand();assert not neu or da>live,f'Build-Nummer {da} ist schon veröffentlicht. Erst: python3 tools/build.py'
+exec(open(os.path.join(D,'helfer.py')).read())
 p=page();p.evaluate("()=>{__ro.sim(.1);__ro.start();__ro.sim(24)}");assert p.evaluate("__ro.phase")=='play'
 r=p.evaluate("""()=>{const g=__ro,I=['floor','wall','door','window','roof','gen'];g.S.inv={stein:60,metall:9,oxit:9};g.p.set(14,g.floor(14,-14,99)[0],-14);g.sim(.1);g.cmd('build');
 const pl=(id,y,q=-.3)=>{g.selBuild(I.indexOf(id));g.yaw=y;g.pitch=q;g.sim(.1);g.cmd('act')};pl('floor',.6);const b=g.S.bases[0];

@@ -8,11 +8,12 @@ Markus entwickelt durch Prompten und prüft auf dem Tablet. Antworte auf Deutsch
 - Alte Spielstände müssen weiter laden (`fresh()` in `js/main.js` ergänzt fehlende Felder).
 - Gelände (`terrain.js`) und Streuung (`scatter.js`) nicht leichtfertig ändern: Basen stehen auf berechneten Höhen, abgebaute Steine werden über ihre Nummer gemerkt.
 - Neue Datei? Auch in `sw.js` in `FILES` eintragen. Bei Änderungen in `vendor/` den Namen `C` hochzählen.
+- Vor jedem Push auf `main`: neuesten Stand holen, zusammenführen, `python3 tools/build.py` (setzt die Build-Nummer), dann den Rauchtest. Er schlägt fehl, wenn die Nummer nicht gestiegen ist.
 - Zahlen zum Balancing gehören in `js/config.js`.
 - Nach jeder Sitzung `docs/BUILD_LOG.md` ergänzen, alte Einträge nie umschreiben.
 
 ## Aufbau
-`main.js` Ablauf, Aufträge, Überleben, Speichern · `terrain.js` Gelände · `scatter.js` Steine und Erze · `sky.js` Himmel, Tageszeit, Sturm · `base.js` Bauen und Räume · `cave.js` Bohrturm, Aufzug, Höhle · `models.js` 3D-Modelle · `input.js` Steuerung · `audio.js` Klang · `ui.js` Anzeigen · `config.js` Zahlen
+`main.js` Ablauf, Aufträge, Überleben, Speichern · `terrain.js` Gelände · `scatter.js` Steine und Erze · `sky.js` Himmel, Tageszeit, Sturm · `base.js` Bauen und Räume · `cave.js` Bohrturm, Aufzug, Höhle · `models.js` 3D-Modelle · `input.js` Steuerung · `audio.js` Klang · `ui.js` Anzeigen · `config.js` Zahlen · `update.js` Neu laden und Installieren · `version.js` Build-Nummer
 
 ## Testen
 `?debug` legt das Spiel als `window.__ro` offen, `?debug&halt` hält die Bildschleife an.
