@@ -1,0 +1,19 @@
+# Red Outpost: Einstieg für Claude Code
+
+Lies zuerst `docs/DESIGN.md` (was das Spiel sein soll) und den letzten Eintrag in `docs/BUILD_LOG.md` (Stand).
+Markus entwickelt durch Prompten und prüft auf dem Tablet. Antworte auf Deutsch und in einfachen Worten.
+
+## Regeln
+- Zielgerät ist nur das Galaxy Tab S10 Ultra (Touch, optional Bluetooth-Controller).
+- Alte Spielstände müssen weiter laden (`fresh()` in `js/main.js` ergänzt fehlende Felder).
+- Gelände (`terrain.js`) und Streuung (`scatter.js`) nicht leichtfertig ändern: Basen stehen auf berechneten Höhen, abgebaute Steine werden über ihre Nummer gemerkt.
+- Neue Datei? Auch in `sw.js` in `FILES` eintragen. Bei Änderungen in `vendor/` den Namen `C` hochzählen.
+- Zahlen zum Balancing gehören in `js/config.js`.
+- Nach jeder Sitzung `docs/BUILD_LOG.md` ergänzen, alte Einträge nie umschreiben.
+
+## Aufbau
+`main.js` Ablauf, Aufträge, Überleben, Speichern · `terrain.js` Gelände · `scatter.js` Steine und Erze · `sky.js` Himmel, Tageszeit, Sturm · `base.js` Bauen und Räume · `models.js` 3D-Modelle · `input.js` Steuerung · `audio.js` Klang · `ui.js` Anzeigen · `config.js` Zahlen
+
+## Testen
+`?debug` legt das Spiel als `window.__ro` offen, `?debug&halt` hält die Bildschleife an.
+`python3 tests/rauchtest.py` (braucht Playwright und Chrome) landet, sammelt, baut und prüft den Raum.

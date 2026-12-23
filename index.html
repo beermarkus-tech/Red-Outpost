@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8"><title>Red Outpost</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a0f0b"><meta name="description" content="Überleben und bauen auf dem Mars">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css"><link rel="modulepreload" href="vendor/three.min.js">
+</head><body>
+<canvas id="view"></canvas>
+<div id="visor"></div><div id="hurt"></div>
+<div id="hud" class="off">
+  <div id="compass"><div id="cstrip"></div><i></i></div>
+  <div id="goal"><small>Auftrag</small><b></b><p></p></div>
+  <div id="topr"><button id="bLamp" class="rb" aria-label="Helmlampe"></button><button id="bBuild" class="rb" aria-label="Bauen"></button><button id="bBag" class="rb" aria-label="Rucksack"></button><button id="bMenu" class="rb" aria-label="Menü"></button></div>
+  <div id="vital">
+    <div id="o2"><span>Sauerstoff</span><div class="bar"><i></i></div><b></b></div>
+    <div id="hp"><span>Gesundheit</span><div class="bar"><i></i></div></div>
+    <div id="where"></div>
+  </div>
+  <div id="cross"></div><div id="hint"></div><div id="toasts"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="bO2" class="ab"></button><button id="bJump" class="ab" aria-label="Springen"></button><button id="bAct" class="ab" aria-label="Benutzen"></button>
+  <div id="bbar" class="off"><div id="binfo"></div><div id="bitems"></div><div id="btools"><button id="bRot">Drehen</button><button id="bDemo">Abreißen</button><button id="bDone">Fertig</button></div></div>
+</div>
+<div id="radio"></div>
+<button id="skip" class="off">Landung überspringen</button>
+<div id="panel" class="off"><div id="pbox"></div></div>
+<div id="title"><div><h1>Red Outpost</h1><p>Allein auf dem Mars. Der Sauerstoff steckt im Gestein.</p>
+  <button id="bGo">Landen</button><button id="bNew" class="off sec">Neues Spiel</button></div></div>
+<div id="fade"></div>
+<script type="module" src="js/main.js"></script>
+</body></html>
