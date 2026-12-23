@@ -14,7 +14,10 @@ const $=id=>document.getElementById(id),SAVE='red-outpost-save',SET='red-outpost
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const fresh=()=>({v:1,tod:.315,day:1,time:0,p:[0,0,.35],yaw:0,pitch:0,o2:.75,hp:1,inv:{},tools:{pick:0,tank:false,frame:false},removed:[],hits:{},bases:[],objs:[],nid:1,bag:null,q:0,st:{o2:0,eisen:0,log:0},cap:3,storm:{next:620,left:0,len:0},landed:false,lamp:false});
 const valid=s=>s&&s.v===1&&Array.isArray(s.p)&&s.p.every(Number.isFinite)&&Array.isArray(s.bases)&&Array.isArray(s.objs)&&Array.isArray(s.removed)&&s.inv&&s.tools;
-const load=()=>{try{const s=JSON.parse(store.get(SAVE));return valid(s)?Object.assign(fresh(),s):null}catch{return null}};
+// Ergänzt fehlende Felder auch in Unterobjekten (tools, st, storm); Vorhandenes bleibt
+const obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+const fill=(d,s)=>{for(const k in d)if(obj(d[k])&&obj(s[k]))fill(d[k],s[k]);else if(s[k]==null)s[k]=d[k];return s};
+const load=()=>{try{const s=JSON.parse(store.get(SAVE));return valid(s)?fill(fresh(),s):null}catch{return null}};
 
 // Aufträge: done() prüft, text() zeigt den Stand
 const GOALS=[
