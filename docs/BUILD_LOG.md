@@ -17,3 +17,12 @@ Geprüft im simulierten Browser: sieben Test-Spielstände, davon sechs mit fehle
 Entscheidungen: Neue Unterfelder nur in `fresh()` eintragen, dann bekommen alte Spielstände sie automatisch.
 
 Offen: Neue Felder an schon gebauten Teilen (`objs`, `bases`) werden nicht automatisch ergänzt und brauchen beim Einführen eine eigene Behandlung.
+
+## Sitzung 3, 2026-12-23
+Gebaut: neues App-Icon (Vorlage `tools/icon.svg`), Knopf „Installieren“ im Startbild, Build-Nummer unten links, Knopf „Neu laden“ im Startbild und im Menü.
+
+Geprüft im simulierten Browser: App ist installierbar, „Neu laden“ holt eine neue Version samt Offline-Speicher, meldet „neueste Version“ und fehlende Verbindung, Spielstand bleibt, Start ohne Netz, Rauchtest.
+
+Entscheidungen: Gearbeitet wird direkt auf `main`. Die Build-Nummer setzt `tools/build.py` vor jedem Push, der Rauchtest prüft sie. Neue Icons bekommen neue Dateinamen, sonst behält das Tablet das alte.
+
+Offen: Installation und Icon auf dem echten Tablet.

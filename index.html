@@ -3,8 +3,9 @@
 <meta charset="utf-8"><title>Red Outpost</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1a0f0b"><meta name="description" content="Überleben und bauen auf dem Mars">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/app-192.png"><link rel="apple-touch-icon" href="icons/app-192.png">
 <link rel="stylesheet" href="css/style.css"><link rel="modulepreload" href="vendor/three.min.js">
+<script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.roInstall=e;dispatchEvent(new Event("ro-install"))})</script>
 </head><body>
 <canvas id="view"></canvas>
 <div id="visor"></div><div id="hurt"></div>
@@ -26,7 +27,8 @@
 <button id="skip" class="off">Landung überspringen</button>
 <div id="panel" class="off"><div id="pbox"></div></div>
 <div id="title"><div><h1>Red Outpost</h1><p>Allein auf dem Mars. Der Sauerstoff steckt im Gestein.</p>
-  <button id="bGo">Landen</button><button id="bNew" class="off sec">Neues Spiel</button></div></div>
+  <button id="bGo">Landen</button><button id="bNew" class="off sec">Neues Spiel</button><button id="bInst" class="off sec">Installieren</button><button id="bUpd" class="sec">Neu laden</button><div id="news" role="status"></div></div></div>
+<div id="ver"></div>
 <div id="fade"></div>
 <script type="module" src="js/main.js"></script>
 </body></html>

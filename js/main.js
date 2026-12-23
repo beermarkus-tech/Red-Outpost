@@ -10,6 +10,7 @@ import {Base} from './base.js';
 import {Input} from './input.js';
 import {Audio} from './audio.js';
 import {UI} from './ui.js';
+import {reload,initUpdate} from './update.js';
 const $=id=>document.getElementById(id),SAVE='red-outpost-save',SET='red-outpost-set';
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const fresh=()=>({v:1,tod:.315,day:1,time:0,p:[0,0,.35],yaw:0,pitch:0,o2:.75,hp:1,inv:{},tools:{pick:0,tank:false,frame:false},removed:[],hits:{},bases:[],objs:[],nid:1,bag:null,q:0,st:{o2:0,eisen:0,log:0},cap:3,storm:{next:620,left:0,len:0},landed:false,lamp:false});
@@ -122,6 +123,7 @@ class Game{
     if(a==='export'||a==='import'||a==='new')return this.ui.show(a);
     if(a==='copy'){const t=$('stxt');t.select();navigator.clipboard?.writeText(t.value).then(()=>this.ui.toast('Kopiert')).catch(()=>document.execCommand('copy'));return}
     if(a==='doimport'){try{const s=JSON.parse(decodeURIComponent(escape(atob($('stxt').value.trim()))));if(!valid(s))throw 0;store.set(SAVE,JSON.stringify(s));this.noSave=true;location.reload()}catch{this.ui.toast('Der Text ist kein gültiger Spielstand',1)}return}
+    if(a==='update'){this.save();reload($('upd'));return}
     if(a==='donew'){store.del(SAVE);this.noSave=true;location.reload();return}
     this.save();this.ui.render();
   }
@@ -299,5 +301,6 @@ const DT=23;
 try{
   const g=new Game();const dbg=new URLSearchParams(location.search).has('debug');if(dbg)window.__ro=g;
   if(!dbg||!location.search.includes('halt'))requestAnimationFrame(n=>g.frame(n));
+  initUpdate();
   if('serviceWorker'in navigator&&!dbg)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }catch(e){console.error(e);$('title').querySelector('p').textContent='Das Spiel konnte die 3D-Grafik nicht starten. Bitte öffne es in Chrome.';$('bGo').remove()}

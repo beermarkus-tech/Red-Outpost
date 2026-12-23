@@ -4,8 +4,9 @@
 
 **Spielen:** https://beermarkus-tech.github.io/Red-Outpost/
 
-In Chrome öffnen und über das Menü „App installieren“ wählen. Danach läuft es im Vollbild und auch offline.
+In Chrome öffnen und auf „Installieren“ tippen (oder im Chrome-Menü „App installieren“). Danach läuft es im Vollbild und auch offline.
 Der Spielstand liegt im Browser. Unter Menü → „Spielstand sichern“ lässt er sich als Text kopieren.
+Unten links steht die Build-Nummer. „Neu laden“ im Startbild oder im Menü holt die neueste Version.
 
 Technik: reines JavaScript mit Three.js, kein Build-Schritt, keine Bild- oder Audiodateien im Spiel.
 Lokal starten: `python3 -m http.server 8000`, dann http://localhost:8000 öffnen.
