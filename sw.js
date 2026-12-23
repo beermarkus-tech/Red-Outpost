@@ -1,6 +1,6 @@
 // Eigener Code: erst Netz, dann Speicher. So kommt jede neue Version sofort an, offline läuft die letzte.
 const C='red-outpost-v1';
-const FILES=['./','index.html','css/style.css','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','vendor/three.min.js','vendor/saira-400.woff2','vendor/saira-600.woff2',...['config','util','terrain','models','scatter','sky','base','input','audio','ui','main'].map(f=>`js/${f}.js`)];
+const FILES=['./','index.html','css/style.css','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','vendor/three.min.js','vendor/saira-400.woff2','vendor/saira-600.woff2',...['config','util','terrain','models','scatter','sky','base','cave','input','audio','ui','main'].map(f=>`js/${f}.js`)];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('red-outpost-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

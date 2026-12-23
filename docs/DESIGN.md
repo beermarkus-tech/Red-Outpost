@@ -13,5 +13,8 @@ Allein auf dem Mars landen, erst mit bloßen Händen überleben, dann etwas Blei
 ## Systeme im Prototyp
 Sauerstoff aus Oxit, lose Teile und Adern, Spitzhacke in zwei Stufen, 3-m-Baukasten mit Dichtheitsprüfung, Sauerstofferzeuger, Schmelzofen, Kiste, Bett, Lampe, Antenne, Tag und Nacht, Staubstürme, zehn Aufträge, Logbuch in der verlassenen Station.
 
+## Kapitel 2: Höhle unter dem Krater (erste Fassung)
+Großer Tank, Bohrturm im Krater, Aufzug reparieren, 40 Meter hinunterfahren, Brandts Lampen folgen, zweites Logbuch. Keine Gegner, die Gefahr sind Dunkelheit und Luft. Bauen geht unten vorerst nicht. Brandts Schicksal bleibt offen, die Spur führt in den See.
+
 ## Ideen für später (nicht beschlossen)
-Strom und Solarfelder, Förderbänder und automatischer Abbau, Rover, Höhle unter dem Krater, mehrstöckige Basis, Pflanzen und Wasser, zweiter Himmelskörper ohne Ladebildschirm.
+Strom und Solarfelder, Förderbänder und automatischer Abbau, Rover, tiefere Höhlen unter dem See, mehrstöckige Basis, Pflanzen und Wasser, zweiter Himmelskörper ohne Ladebildschirm.

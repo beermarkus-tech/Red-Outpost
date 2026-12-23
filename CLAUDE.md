@@ -12,8 +12,9 @@ Markus entwickelt durch Prompten und prüft auf dem Tablet. Antworte auf Deutsch
 - Nach jeder Sitzung `docs/BUILD_LOG.md` ergänzen, alte Einträge nie umschreiben.
 
 ## Aufbau
-`main.js` Ablauf, Aufträge, Überleben, Speichern · `terrain.js` Gelände · `scatter.js` Steine und Erze · `sky.js` Himmel, Tageszeit, Sturm · `base.js` Bauen und Räume · `models.js` 3D-Modelle · `input.js` Steuerung · `audio.js` Klang · `ui.js` Anzeigen · `config.js` Zahlen
+`main.js` Ablauf, Aufträge, Überleben, Speichern · `terrain.js` Gelände · `scatter.js` Steine und Erze · `sky.js` Himmel, Tageszeit, Sturm · `base.js` Bauen und Räume · `cave.js` Bohrturm, Aufzug, Höhle · `models.js` 3D-Modelle · `input.js` Steuerung · `audio.js` Klang · `ui.js` Anzeigen · `config.js` Zahlen
 
 ## Testen
 `?debug` legt das Spiel als `window.__ro` offen, `?debug&halt` hält die Bildschleife an.
 `python3 tests/rauchtest.py` (braucht Playwright und Chrome) landet, sammelt, baut und prüft den Raum.
+`python3 tests/hoehlentest.py` spielt das Höhlen-Kapitel durch, samt altem Spielstand, Ohnmacht und Laden unter der Erde.

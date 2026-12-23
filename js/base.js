@@ -136,8 +136,9 @@ export class Base{
     // Die vier nächsten Lichtquellen bekommen echtes Licht
     const L=[[0,groundH(0,0)+2.3,0,Math.hypot(p.x,p.z)<30?4.5:0,0xffe0bd]];for(const o of S.objs){if(o.type==='lamp')L.push([o.x,o.y+1.75,o.z,5,0xffd6a0]);if(o.type==='smelter'&&o.q.length)L.push([o.x+Math.sin(o.yaw)*.9,o.y+.7,o.z+Math.cos(o.yaw)*.9,3.6+Math.sin(time*11)*.6,0xff7a30])}
     for(const b of S.bases)for(const k in b.roofs){const [i,j]=cells(k),[x,z]=toW(b,i*C3,j*C3);if(Math.hypot(x-p.x,z-p.z)<14)L.push([x,b.y+2.4,z,3.4,0xffe2c0])}
+    if(this.extra)L.push(this.extra);
     L.sort((a,b)=>Math.hypot(a[0]-p.x,a[2]-p.z)-Math.hypot(b[0]-p.x,b[2]-p.z));
-    this.lights.forEach((l,i)=>{const s=L[i];if(s){l.position.set(s[0],s[1],s[2]);l.intensity=s[3];l.color.setHex(s[4])}else l.intensity=0});
+    this.lights.forEach((l,i)=>{const s=L[i];if(s){l.position.set(s[0],s[1],s[2]);l.intensity=s[3];l.distance=11;l.color.setHex(s[4])}else l.intensity=0});
     return moved;
   }
 }

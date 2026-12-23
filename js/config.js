@@ -1,5 +1,8 @@
 // Alle Zahlen zum Balancing an einem Ort
 export const WRECK={x:250,z:-330};          // fremdes Signal
+export const DRILL={x:-93,z:-438};         // Bohrturm im Krater, flache Stelle ohne Steine
+export const CAVE_DEPTH=40,LIFT_TIME=13;    // Meter bis zur Höhle, Sekunden Fahrt
+export const LIFT_COST={eisen:4,metall:2,glas:1};
 export const DAY=1200;                      // Sekunden pro Marstag im Spiel
 export const O2_TIME=270;                   // Sekunden Luft im normalen Tank
 export const OXIT_O2=.22;                   // Anteil des Tanks pro Oxit
