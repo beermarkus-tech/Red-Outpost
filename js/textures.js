@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.min.js';
 
 const SORTEN=['lack','paneel','stahl','riffel','beton','stoff','solar','ziegel'],N=1024;
 export const T=Object.fromEntries(SORTEN.map((n,i)=>[n,i]));
-export const KACHEL=[1.5,1.5,1,.8,2,.32,1.1,1.5]; // Meter je Kachel
+export const KACHEL=[1.2,1.5,1,.5,2,.27,1.1,1.5]; // Meter je Kachel
 // Himmel für Spiegelungen: Horizont, Zenit, Boden; x = Stärke draußen, y = Raumlicht
 export const spiegel={uHor:{value:new THREE.Color('#c08a66')},uZen:{value:new THREE.Color('#806050')},uBod:{value:new THREE.Color('#6d3a26')},uRef:{value:new THREE.Vector2(1,0)}};
 

@@ -44,3 +44,12 @@ Geprüft im simulierten Browser: Bilder vorher und nachher (außen, nah, innen, 
 Entscheidungen: Die Bilder sind selbst erzeugt (`tools/texturen.py`), keine Fotos. Alle Sorten liegen in einem gemeinsamen Stapel, dadurch reicht ein Material für alles Gebaute. Welche Sorte ein Teil bekommt, entscheidet `sorte()` in `js/models.js` nach Farbe und Größe. Fehlen die Bilder, sieht alles glatt aus wie früher und das Spiel läuft weiter.
 
 Offen: Bildrate auf dem Tablet mit den neuen Oberflächen, Geschmack bei Abnutzung und Staub.
+
+## Sitzung 6, 2026-12-24
+Gebaut: Lack, Paneele, Riffelblech, Beton, Ziegel und Stoff beruhen jetzt auf Fototexturen von Poly Haven (CC0, Quellen in `tex/QUELLEN.txt`). Stahl und Solarzellen bleiben gerechnet.
+
+Geprüft im simulierten Browser: Vergleichsbilder, Rauchtest, Höhlentest, Start ohne Netz.
+
+Entscheidungen: Die Fotos liefern nur Struktur und Abweichung, die Grundfarbe kommt weiter vom Bauteil. So passen sie zu jeder Farbe. `tools/texturen.py` lädt die Fotos selbst und braucht dafür Netz.
+
+Offen: Bildrate auf dem Tablet, Geschmack bei Abnutzung und Staub.
