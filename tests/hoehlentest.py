@@ -10,20 +10,20 @@ def ist(a,b,t):assert a==b,f'{t}: {a!r} statt {b!r}'
 p=page()
 # Alter Spielstand vor dem Höhlen-Kapitel: Feld cave fehlt, letzter alter Auftrag
 alt=json.loads(p.evaluate("()=>{__ro.sim(.1);__ro.start();__ro.sim(24);__ro.save();return JSON.stringify(__ro.S)}"))
-alt.pop('cave');alt.update(q=9,p=[-85,0,-400],inv={'eisen':4,'metall':2,'glas':1,'oxit':5},o2=1);alt['tools']={'pick':1,'tank':True,'frame':False};alt['st']['log']=1
+[alt.pop(k) for k in('cave','qv','vorrat','akku','nt')];alt.update(q=9,p=[-85,0,-400],inv={'eisen':4,'metall':2,'glas':1,'oxit':5},o2=1);alt['tools']={'pick':1,'tank':True,'frame':False};alt['st']['log']=1
 alt['p'][1]=p.evaluate("()=>__ro.floor(-85,-400,99)[0]")
-laden(p,alt);ist(p.evaluate("__ro.S.inv.eisen"),4,'Inventar');ist(p.evaluate("()=>{__ro.sim(1);return __ro.S.q}"),10,'Auftrag nach dem Laden')
+laden(p,alt);ist(p.evaluate("__ro.S.inv.eisen"),4,'Inventar');ist(p.evaluate("()=>{__ro.sim(1);return __ro.S.q}"),16,'Auftrag nach dem Laden')
 ist(p.evaluate("()=>__ro.geh([[0,6],[0,.2]])"),'ok','Weg in die Kabine')
 ist(p.evaluate("()=>{const g=__ro,C=g.cave;g.schau([C.x,C.cab+1.1,C.z-1.15]);g.cmd('act');return g.ui.open}"),'lift','Reparaturfenster')
-ist(p.evaluate("()=>{const g=__ro;g.panelAct('lift');g.sim(1);return[g.S.inv.eisen,g.S.inv.metall,g.S.inv.glas,g.S.cave.fixed,g.S.q]}"),[0,0,0,1,12],'Reparatur')
+ist(p.evaluate("()=>{const g=__ro;g.panelAct('lift');g.sim(1);return[g.S.inv.eisen,g.S.inv.metall,g.S.inv.glas,g.S.cave.fixed,g.S.q]}"),[0,0,0,1,18],'Reparatur')
 # Mitten in der Fahrt speichern und laden: oben aussteigen
 mitte=json.loads(p.evaluate("()=>{const g=__ro,C=g.cave;g.schau([C.x,C.cab+1.1,C.z-1.15]);g.cool=0;g.cmd('act');g.sim(8);g.save();return JSON.stringify(g.S)}"))
 laden(p,mitte);assert p.evaluate("()=>!__ro.deep&&Math.abs(__ro.p.y-__ro.cave.top)<.1"),'Laden während der Fahrt'
-ist(p.evaluate("()=>__ro.fahr()"),True,'Abfahrt');ist(p.evaluate("()=>[__ro.deep,__ro.S.q,Math.round(__ro.cave.top-__ro.p.y)]"),[True,13,40],'Ankunft unten')
+ist(p.evaluate("()=>__ro.fahr()"),True,'Abfahrt');ist(p.evaluate("()=>[__ro.deep,__ro.S.q,Math.round(__ro.cave.top-__ro.p.y)]"),[True,19,40],'Ankunft unten')
 ist(p.evaluate("()=>{__ro.cmd('build');return __ro.build}"),False,'Bauen in der Höhle')
 HIN=[[0,3],[4,8],[14,22],[16,28],[10,37],[3.5,46],[7.2,54]]
 ist(p.evaluate("w=>__ro.geh(w)",HIN),'ok','Weg zum Lager')
-ist(p.evaluate("()=>{const g=__ro;g.S.lamp=true;g.schau(g.cave.logPos);g.cmd('act');const o=g.ui.open;g.ui.close();g.sim(1);return[o,g.S.q]}"),['log2',14],'Zweites Logbuch')
+ist(p.evaluate("()=>{const g=__ro;g.S.lamp=true;g.schau(g.cave.logPos);g.cmd('act');const o=g.ui.open;g.ui.close();g.sim(1);return[o,g.S.q]}"),['log2',20],'Zweites Logbuch')
 # Oxit einsammeln, in der Höhle speichern und laden
 n=p.evaluate("()=>{const g=__ro,it=g.cave.near.find(i=>i.id==='hoehle:10');g.geh([[it.x-g.cave.x+1.3,it.z-g.cave.z]]);g.schau([it.x,it.y+.1,it.z]);const a=g.S.inv.oxit;g.cool=0;g.cmd('act');g.sim(.3);return[g.S.inv.oxit-a,g.cave.near.length]}");ist(n,[1,11],'Oxit in der Höhle')
 u=json.loads(p.evaluate("()=>{__ro.save();return JSON.stringify(__ro.S)}"));laden(p,u);ist(p.evaluate("()=>[__ro.deep,__ro.cave.near.length,__ro.hid]"),[True,11,True],'Laden in der Höhle')

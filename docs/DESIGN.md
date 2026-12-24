@@ -11,10 +11,13 @@ Allein auf dem Mars landen, erst mit bloßen Händen überleben, dann etwas Blei
 - Wenig Unterbrechungen, klare Wegweiser, Neues muss verdient sein. Balance ist alles.
 
 ## Systeme im Prototyp
-Sauerstoff aus Oxit, lose Teile und Adern, Spitzhacke in zwei Stufen, 3-m-Baukasten mit Dichtheitsprüfung, Sauerstofferzeuger, Schmelzofen, Kiste, Bett, Lampe, Antenne, Tag und Nacht, Staubstürme, zehn Aufträge, Logbuch in der verlassenen Station.
+Sauerstoff aus Oxit und Marsluft, Strom, Wasser, Pflanzen, lose Teile und Adern, Spitzhacke in zwei Stufen, 3-m-Baukasten mit Dichtheitsprüfung, Sauerstofferzeuger, Schmelzofen, Kiste, Bett, Lampe, Antenne, Tag und Nacht, Staubstürme, Aufträge, Logbuch in der verlassenen Station.
+
+## Spielanfang: erst die Station, dann die Ferne
+Schutz, Strom, Luft aus der Marsatmosphäre, Eisen, Eis, Wasser, Nahrung, eine Nacht aus eigener Kraft. Erst danach Antenne und fremdes Signal. Wasser und Nahrung sind Vorräte der ganzen Station: Sind sie leer, wird man langsamer, stirbt aber nicht daran. Keine Balken für Hunger und Durst. Vorbild ist echte Marsforschung (MOXIE, Eis dicht unter der Oberfläche, giftige Salze im Boden, Staub auf Solarfeldern).
 
 ## Kapitel 2: Höhle unter dem Krater (erste Fassung)
 Großer Tank, Bohrturm im Krater, Aufzug reparieren, 40 Meter hinunterfahren, Brandts Lampen folgen, zweites Logbuch. Keine Gegner, die Gefahr sind Dunkelheit und Luft. Bauen geht unten vorerst nicht. Brandts Schicksal bleibt offen, die Spur führt in den See.
 
 ## Ideen für später (nicht beschlossen)
-Strom und Solarfelder, Förderbänder und automatischer Abbau, Rover, tiefere Höhlen unter dem See, mehrstöckige Basis, Pflanzen und Wasser, zweiter Himmelskörper ohne Ladebildschirm.
+Kleiner Reaktor für Staubstürme, Marsboden auf dem Dach gegen Strahlung, Förderbänder und automatischer Abbau, Rover, tiefere Höhlen unter dem See, mehrstöckige Basis, zweiter Himmelskörper ohne Ladebildschirm.

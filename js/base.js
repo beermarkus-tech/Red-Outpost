@@ -1,6 +1,6 @@
 // Basisbau: 3-m-Raster je Basis, Wände auf den Kanten, freie Geräte, Dichtheitsprüfung
 import * as THREE from '../vendor/three.min.js';
-import {BUILD,GEN_BURN,SMELT_TIME,SMELT,GEN_MAX} from './config.js';
+import {ICE,BUILD,GEN_BURN,SMELT_TIME,SMELT,GEN_MAX} from './config.js';
 import {PIECES,M} from './models.js';
 import {groundH} from './terrain.js';
 export const C3=3;
@@ -53,7 +53,7 @@ export class Base{
       const n=[[i-1,j],[i+1,j],[i,j-1],[i,j+1]],ek=edgeKeys(i,j);
       for(let a=0;a<4;a++){if(b.edges[ek[a]])continue;const q=n[a].join(',');if(!b.cells[q]){sealed=false;holes.push('Wand')}else if(!seen.has(q)){seen.add(q);st.push(q)}}}
     const objs=this.S.objs.filter(o=>{const q=this.baseAt(o.x,o.z);return q&&q.b===b&&seen.has(q.k)});
-    const gen=objs.find(o=>o.type==='gen'&&o.fuel>0);
+    const gen=objs.find(o=>o.type==='gen'&&o.fuel>0||o.type==='atm'&&o.on);
     return{base:b,cells:seen,sealed,holes,objs,air:sealed&&!!gen,covered:!!b.roofs[h.k]};
   }
 
@@ -89,8 +89,10 @@ export class Base{
     let ok=true,why='';const r=def.r;
     if(h){for(const k of edgeKeys(...cells(h.k)))if(h.b.edges[k]){const [ex,ez]=edgeL(k),d=k[0]==='x'?Math.abs(h.lx-ex):Math.abs(h.lz-ez);if(d<r*.72+.1){ok=false;why='Zu nah an der Wand'}}}
     if(this.S.objs.some(o=>Math.hypot(o.x-x,o.z-z)<(DEF[o.type].r+r)*.85)){ok=false;why='Hier steht schon etwas'}
-    if(id==='gen'&&!h){ok=false;why='Gehört auf den Boden deiner Basis'}
-    if(id==='antenna'&&h&&h.b.roofs[h.k]){ok=false;why='Die Antenne braucht freien Himmel'}
+    if(['gen','atm','water','beet'].includes(id)&&!h){ok=false;why='Gehört auf den Boden deiner Basis'}
+    if((id==='antenna'||id==='solar')&&h&&h.b.roofs[h.k]){ok=false;why=(id==='solar'?'Das Solarfeld':'Die Antenne')+' braucht freien Himmel'}
+    if(id==='ice'&&(h||Math.hypot(x-ICE.x,z-ICE.z)>ICE.r)){ok=false;why='Nur auf dem hellen Eisfeld'}
+    if(id==='solar'&&!h){const e=[[1.1,0],[-1.1,0],[0,1.1],[0,-1.1]].map(([a,c])=>groundH(x+a,z+c));if(Math.max(...e)-Math.min(...e)>1){ok=false;why='Zu steil, such dir flacheres Gelände'}}
     if(Math.hypot(x,z)<2.6){ok=false;why='Zu nah an der Kapsel'}
     return{id,x,y,z,yaw:yw,ok,why};
   }
@@ -105,7 +107,7 @@ export class Base{
     if(k==='cell'){let b=a.b;if(!b){b={id:S.nid++,x:a.nb.x,y:a.nb.y,z:a.nb.z,yaw:a.nb.yaw,cells:{},edges:{},roofs:{}};S.bases.push(b);a.key='0,0'}b.cells[a.key]=1;this.spawnCell(b,a.key)}
     else if(k==='edge'){a.b.edges[a.key]=a.id;this.spawnEdge(a.b,a.key)}
     else if(k==='roof'){a.b.roofs[a.key]=1;this.spawnRoof(a.b,a.key)}
-    else{const o={id:S.nid++,type:a.id,x:a.x,y:a.y,z:a.z,yaw:a.yaw};if(a.id==='gen'){o.fuel=0;o.burn=0}if(a.id==='smelter'){o.q=[];o.out={};o.p=0}if(a.id==='crate')o.inv={};S.objs.push(o);this.spawnObj(o);return o}
+    else{const o={id:S.nid++,type:a.id,x:a.x,y:a.y,z:a.z,yaw:a.yaw};if(a.id==='gen'){o.fuel=0;o.burn=0}if(a.id==='smelter'){o.q=[];o.out={};o.p=0}if(a.id==='crate')o.inv={};if(a.id==='solar')o.staub=0;if(a.id==='ice'||a.id==='water'){o.eis=0;o.p=0}if(a.id==='beet'){o.boden=0;o.crop='';o.reif=0}S.objs.push(o);this.spawnObj(o);return o}
   }
   // Was würde der Abriss treffen?
   aimRemove(p,yaw){
@@ -123,9 +125,19 @@ export class Base{
   }
   remove(r){const S=this.S;this.kill(r.id);if(r.t==='obj')S.objs.splice(S.objs.indexOf(r.o),1);else if(r.t==='edge')delete r.b.edges[r.k];else if(r.t==='roof')delete r.b.roofs[r.k];else{delete r.b.cells[r.k];if(!Object.keys(r.b.cells).length)S.bases.splice(S.bases.indexOf(r.b),1)}}
 
+  // Zustand der Versorgungsgeräte sichtbar machen
+  zeige(o,dt){
+    const u=this.meshes.get('o'+o.id)?.userData;if(!u)return;
+    if(u.staub){u.staub.visible=o.staub>.05;u.staub.material.opacity=o.staub}
+    if(u.licht)u.licht.material.color.setHex(o.on||o.type==='battery'&&this.S.akku>0?0x5dffb0:o.aus||o.type==='battery'?0xff5a3c:0x26313a);
+    if(u.dreh&&o.on)u.dreh.rotation.y+=dt*5;
+    if(u.erde){u.erde.visible=!!o.boden;for(const k in u.pflanzen){const g=u.pflanzen[k];g.visible=o.crop===k;if(g.visible)for(const t of g.children)t.children[0].scale.setScalar(.15+.85*o.reif)}}
+  }
   update(dt,p,time,S,onDone,active=[]){ // active: Geräte im Raum des Spielers
+    const wandler=active.some(o=>o.type==='atm'&&o.on); // dann bleibt das Oxit als Reserve
     for(const o of S.objs){
-      if(o.type==='gen'&&o.fuel>0&&active.includes(o)){o.burn+=dt;if(o.burn>=GEN_BURN){o.burn=0;o.fuel--}}
+      this.zeige(o,dt);
+      if(o.type==='gen'&&o.fuel>0&&!wandler&&active.includes(o)){o.burn+=dt;if(o.burn>=GEN_BURN){o.burn=0;o.fuel--}}
       if(o.type==='smelter'){const m=this.meshes.get('o'+o.id),on=o.q.length>0;
         if(on){o.p+=dt;if(o.p>=SMELT_TIME){o.p=0;const it=SMELT[o.q.shift()];o.out[it]=(o.out[it]||0)+1;onDone(it,o)}}
         if(m)m.userData.fire.material.color.setRGB(on?2.2+Math.sin(time*9)*.5:.05,on?.75+Math.sin(time*13)*.2:.02,on?.12:.01)}

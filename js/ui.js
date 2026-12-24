@@ -1,6 +1,7 @@
 // Anzeigen, Bauleiste und Fenster
 import {NR} from './version.js';
-import {LIFT_COST,ITEMS,RECIPES,BUILD,SMELT,SMELT_MAX,GEN_MAX,GEN_BURN} from './config.js';
+import {solarKw,akkuMax,verbrauch,wasserProTag} from './station.js';
+import {WASH,WATER_CROP,CROPS,ICE_MAX,WATER_MAX,EAT,LIFT_COST,ITEMS,RECIPES,BUILD,SMELT,SMELT_MAX,GEN_MAX,GEN_BURN} from './config.js';
 const $=id=>document.getElementById(id);
 const I={bag:'<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0v11H6zM9 9V5a3 3 0 0 1 6 0v4M9 14h6v6H9z"/></svg>',build:'<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4zM10 20v-6h4v6"/></svg>',menu:'<svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>',lamp:'<svg viewBox="0 0 24 24"><path d="M4 9h7l4-3v12l-4-3H4zM18 9l3-1M18 12h3M18 15l3 1"/></svg>',
   jump:'<svg viewBox="0 0 24 24"><path d="M12 19V6M6 12l6-6 6 6"/></svg>',pick:'<svg viewBox="0 0 24 24"><path d="M4 20 14 10M6 5c5-1 10 2 13 9M12 5l7 7"/></svg>',hand:'<svg viewBox="0 0 24 24"><path d="M7 13V6.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V5.500a1.500 1.500 0 0 1 3 0V13V9a1.500 1.500 0 0 1 3 0v6a6 6 0 0 1-6 6h-1c-3 0-4-2-6-5l-2-3c1-1.500 2-1 3 0z"/></svg>',ok:'<svg viewBox="0 0 24 24"><path d="m5 13 5 5L19 7"/></svg>'};
@@ -48,15 +49,29 @@ export class UI{
     const g=this.g,S=g.S,B=$('pbox'),k=this.open,o=this.data;if(!k)return;const scr=B.scrollTop;
     const inv=S.inv,has=Object.keys(ITEMS).filter(i=>inv[i]>0),head=t=>`<header><h2>${t}</h2><button class="btn" data-a="close">Schließen</button></header>`;
     const line=(i,n)=>`<div class="it"><i style="background:${ITEMS[i].c}"></i>${ITEMS[i].n}<b>${n}</b></div>`;
+    const zahl=n=>n.toFixed(1).replace('.',','),tage=(n,v)=>{const t=n/v;return t<.05?'leer':t<1?'weniger als einen Tag':t<1.95?'gut einen Tag':`etwa ${Math.floor(t+.05)} Tage`},V=S.vorrat;
+    const zeile=(c,t,w)=>`<div class="it"><i style="background:${c}"></i>${t}<b>${w}</b></div>`,vorrat=()=>zeile('#6fb7e0','Wasser',`${zahl(V.wasser)} l, ${tage(V.wasser,wasserProTag(S))}`)+zeile('#8fc45a','Nahrung',`${zahl(V.nahrung)} Rationen, ${tage(V.nahrung,EAT.nahrung)}`);
     let h='';
     if(k==='bag'){
       const rs=RECIPES.filter(r=>(!r.need||r.need(S))&&!(r.once&&r.once(S)));
       h=head('Rucksack')+`<div class="cols"><section><h3>${g.weight()} von ${g.cap()} belegt</h3>${has.map(i=>line(i,inv[i])).join('')||'<p>Noch leer. Heb lose Steine und Metallteile auf.</p>'}
-      <h3 style="margin-top:22px">Ausrüstung</h3>${['Hände','Spitzhacke','Eisenspitzhacke'][S.tools.pick]}${S.tools.tank?', großer Tank':''}${S.tools.frame?', Tragegestell':''}</section>
+      <h3 style="margin-top:22px">Ausrüstung</h3>${['Hände','Spitzhacke','Eisenspitzhacke'][S.tools.pick]}${S.tools.tank?', großer Tank':''}${S.tools.frame?', Tragegestell':''}
+      <h3 style="margin-top:22px">Vorräte</h3>${vorrat()}</section>
       <section><h3>Herstellen</h3>${rs.map(r=>`<div class="rec"><div><b>${r.n}</b><p>${r.d}</p>${costHtml(r.cost,inv)}</div><button class="btn pri" data-a="craft" data-v="${r.id}" ${g.can(r.cost)?'':'disabled'}>Herstellen</button></div>`).join('')}</section></div>`;
     }else if(k==='gen'){
       const m=Math.floor((o.fuel*GEN_BURN-o.burn)/60);h=head('Sauerstofferzeuger')+`<p>Spaltet Oxit und füllt einen dichten Raum mit Luft.</p><div class="it"><i style="background:${ITEMS.oxit.c}"></i>Eingefüllt<b>${o.fuel} von ${GEN_MAX}</b></div><p style="margin:14px 0">${o.fuel?`Reicht noch etwa ${m} Minuten.`:'Leer. Ohne Oxit keine Luft.'}</p>
       <div class="row"><button class="btn pri" data-a="fuel" data-v="1" ${inv.oxit>0&&o.fuel<GEN_MAX?'':'disabled'}>1 Oxit einfüllen</button><button class="btn" data-a="fuel" data-v="99" ${inv.oxit>0&&o.fuel<GEN_MAX?'':'disabled'}>Alles (${inv.oxit||0})</button></div>`;
+    }else if(k==='station'){
+      const M=akkuMax(S),rein=solarKw(S,g.stormV),raus=verbrauch(S);
+      h=head('Station')+`<h3>Strom</h3>${zeile('#ffd08a','Solarfelder liefern',zahl(rein)+' kW')}${zeile('#ff9a6a','Geräte brauchen',zahl(raus)+' kW')}${zeile('#5dffb0','Batterie',M?Math.round(S.akku/M*100)+' %':'keine')}
+      <p style="margin:14px 0">Bei Mangel laufen zuerst Luft und Pflanzen weiter, Wasser und Bohrer warten. Staub auf den Solarfeldern kostet Leistung.</p><h3>Vorräte</h3>${vorrat()}`;
+    }else if(k==='water'){
+      h=head('Wasseraufbereiter')+`<p>Schmilzt Eis, filtert es und gewinnt gebrauchtes Wasser zurück. So brauchst du nur halb so viel.</p>${zeile(ITEMS.eis.c,'Eis eingelegt',`${o.eis} von ${ICE_MAX}`)}${zeile('#6fb7e0','Wasser im Tank',`${zahl(V.wasser)} von ${WATER_MAX} l`)}
+      <p style="margin:14px 0">${o.aus?'Kein Strom.':o.eis?'Läuft weiter, während du unterwegs bist.':'Wartet auf Eis.'}</p><div class="row"><button class="btn pri" data-a="schmelzen" data-v="99" ${inv.eis>0&&o.eis<ICE_MAX?'':'disabled'}>Eis einlegen (${inv.eis||0})</button></div>`;
+    }else if(k==='beet'){
+      h=head('Pflanzbeet')+(!o.boden?`<p>Marsboden enthält giftige Salze. Wasch sie aus, bevor du etwas säst.</p><div class="rec"><div><b>Boden auswaschen</b><p>Braucht ${WASH} l Wasser, du hast ${zahl(V.wasser)} l</p></div><button class="btn pri" data-a="waschen" ${V.wasser>=WASH?'':'disabled'}>Auswaschen</button></div>`
+      :!o.crop?`<p>Der Boden ist sauber. Angießen kostet ${WATER_CROP} l Wasser, du hast ${zahl(V.wasser)} l.</p>`+Object.entries(CROPS).map(([i,c])=>`<div class="rec"><div><b>${c.t}</b><p>${c.d}, ergibt ${c.n} Rationen</p></div><button class="btn pri" data-a="saeen" data-v="${i}" ${V.wasser>=WATER_CROP?'':'disabled'}>Säen</button></div>`).join('')
+      :`<p>${o.reif>=1?'Reif. Zeit für die Ernte.':'Wächst mit Strom und Atemluft im Raum.'}</p><div class="rec"><div><b>${CROPS[o.crop].t}</b><p>${g.zustand(o)}</p></div><button class="btn pri" data-a="ernten" ${o.reif>=1?'':'disabled'}>Ernten</button></div>`)+`<h3 style="margin-top:22px">Vorräte</h3>${vorrat()}`;
     }else if(k==='smelter'){
       const outs=Object.entries(o.out).filter(e=>e[1]>0);h=head('Schmelzofen')+`<div class="cols"><section><h3>Einlegen</h3>${Object.keys(SMELT).map(i=>`<div class="rec"><div><b>${ITEMS[i].n}</b><p>wird zu ${ITEMS[SMELT[i]].n}, du hast ${inv[i]||0}</p></div><button class="btn" data-a="smelt" data-v="${i}" ${inv[i]>0&&o.q.length<SMELT_MAX?'':'disabled'}>Einlegen</button></div>`).join('')}</section>
       <section><h3>Im Ofen: ${o.q.length} von ${SMELT_MAX}</h3><p>${o.q.length?'Läuft weiter, während du unterwegs bist.':'Kalt.'}</p><h3 style="margin-top:20px">Fertig</h3>${outs.map(([i,n])=>line(i,n)).join('')||'<p>Noch nichts.</p>'}<div class="row"><button class="btn pri" data-a="takeout" ${outs.length?'':'disabled'}>Alles nehmen</button></div></section></div>`;

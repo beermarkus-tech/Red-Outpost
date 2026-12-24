@@ -62,3 +62,12 @@ Geprüft im simulierten Browser: Vergleichsbilder, Rauchtest, Höhlentest, Start
 Entscheidungen (Wunsch von Markus): Grundmaterial ist Kunststoff, Selbstgebautes sieht neu aus, keine Ziegel. Marsstaub liegt nur leicht unten an den Wänden, auf der Kapsel und auf Verlassenem. Sorten heißen jetzt kunststoff, verbund, alu, noppen, beton, stoff, solar, keramik. Fotos nur noch für Beton und Stoff.
 
 Offen: Bildrate auf dem Tablet, Geschmack.
+
+## Sitzung 8, 2026-12-24
+Gebaut: neuer, ruhigerer Spielanfang. Nach dem ersten Raum kommen Solarfeld und Batterie, Luftwandler, Schmelzofen, Eisbohrer auf dem Eisfeld bei der Kapsel, Wasseraufbereiter, Pflanzbeet, erste Ernte und eine Nacht aus eigener Kraft. Erst dann folgen Antenne und Signal. Neue Datei `js/station.js` rechnet Strom, Geräte und Vorräte.
+
+Geprüft im simulierten Browser: `tests/stationstest.py` (alle neuen Aufträge, Stromausfall, Staub, leere Vorräte, Schlafen, Laden), Rauchtest, Höhlentest, Bilder der neuen Geräte.
+
+Entscheidungen (Wunsch von Markus): Wasser und Nahrung sind Vorräte der Station, leer heißt langsamer, nicht tot. Strom gilt ohne Kabel für die ganze Station. Bei Mangel laufen Luft und Pflanzen zuerst weiter. Der Sauerstofferzeuger mit Oxit bleibt als Notreserve. Neue Aufträge stehen jetzt in der Mitte: `umstellen()` in `js/main.js` rechnet alte Nummern um (Feld `qv`). Wer noch nicht beim Signal war, macht beim Strom weiter.
+
+Offen: echte Spieldauer bis zum ersten Ausflug (Ziel etwa eine Stunde), Balance von Strom und Vorräten, Platz im ersten Raum.

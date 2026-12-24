@@ -1,27 +1,31 @@
 // Red Outpost: Spielablauf
 import * as THREE from '../vendor/three.min.js';
 import {clamp,lerp,smooth,rng} from './util.js';
-import {WRECK,DRILL,LIFT_COST,DAY,O2_TIME,OXIT_O2,CAP,CAP_BIG,GEN_MAX,GEN_BURN,SMELT_MAX,ITEMS,RECIPES,BUILD} from './config.js';
+import {ICE,ICE_MAX,WASH,WATER_CROP,CROPS,START,CAP_O2,WRECK,DRILL,LIFT_COST,DAY,O2_TIME,OXIT_O2,CAP,CAP_BIG,GEN_MAX,GEN_BURN,SMELT_MAX,ITEMS,RECIPES,BUILD} from './config.js';
 import {Terrain,groundH,groundNormal} from './terrain.js';
 import {Scatter,KINDS} from './scatter.js';
 import {Sky} from './sky.js';
 import {ladeTexturen} from './textures.js';
-import {capsule,wreck,viewModel,rockDetail,CAPS} from './models.js';
+import {capsule,wreck,eisfeld,viewModel,rockDetail,CAPS} from './models.js';
 import {Base} from './base.js';
 import {Cave} from './cave.js';
+import {tick,ernten,tempo,solarKw,akkuMax} from './station.js';
 import {Input} from './input.js';
 import {Audio} from './audio.js';
 import {UI} from './ui.js';
 import {reload,initUpdate} from './update.js';
 const $=id=>document.getElementById(id),SAVE='red-outpost-save',SET='red-outpost-set';
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
-const fresh=()=>({v:1,tod:.315,day:1,time:0,p:[0,0,.35],yaw:0,pitch:0,o2:.75,hp:1,inv:{},tools:{pick:0,tank:false,frame:false},removed:[],hits:{},bases:[],objs:[],nid:1,bag:null,q:0,st:{o2:0,eisen:0,log:0},cap:3,storm:{next:620,left:0,len:0},landed:false,lamp:false,cave:{fixed:0,log:0}});
+const fresh=()=>({v:1,tod:.315,day:1,time:0,p:[0,0,.35],yaw:0,pitch:0,o2:.75,hp:1,inv:{},tools:{pick:0,tank:false,frame:false},removed:[],hits:{},bases:[],objs:[],nid:1,bag:null,q:0,st:{o2:0,eisen:0,log:0,eis:0,wasser:0,ernte:0,nacht:0},cap:CAP_O2,akku:0,vorrat:{...START},nt:0,qv:2,storm:{next:620,left:0,len:0},landed:false,lamp:false,cave:{fixed:0,log:0}});
 const valid=s=>s&&s.v===1&&Array.isArray(s.p)&&s.p.every(Number.isFinite)&&Array.isArray(s.bases)&&Array.isArray(s.objs)&&Array.isArray(s.removed)&&s.inv&&s.tools;
 // Ergänzt fehlende Felder auch in Unterobjekten (tools, st, storm); Vorhandenes bleibt
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const fill=(d,s)=>{for(const k in d)if(obj(d[k])&&obj(s[k]))fill(d[k],s[k]);else if(s[k]==null)s[k]=d[k];return s};
-const load=()=>{try{const s=JSON.parse(store.get(SAVE));return valid(s)?fill(fresh(),s):null}catch{return null}};
+// Sitzung 8 hat Aufträge in der Mitte eingefügt: alte Nummern umrechnen
+const umstellen=s=>{if(!s.qv){if(s.q>=8)s.q+=6;else if(s.q>5)s.q=5;s.qv=2}return s};
+const load=()=>{try{const s=JSON.parse(store.get(SAVE));return valid(s)?fill(fresh(),umstellen(s)):null}catch{return null}};
 
+const hat=(g,t)=>g.S.objs.some(o=>o.type===t);
 // Aufträge: done() prüft, text() zeigt den Stand
 const GOALS=[
   {t:'Raus aus der Kapsel',d:()=>'Geh über die Rampe auf den Marsboden.',done:g=>Math.hypot(g.p.x,g.p.z)>4},
@@ -29,9 +33,15 @@ const GOALS=[
   {t:'Dein erstes Werkzeug',d:()=>'Öffne den Rucksack und stelle eine Spitzhacke her.',done:g=>g.S.tools.pick>0,say:'Stein und Metall. Daraus wird eine Spitzhacke.'},
   {t:'Luft aus Gestein',d:()=>'Heb hellblaues Oxit auf und tippe auf „Luft“.',done:g=>g.S.st.o2>0,say:'Siehst du das hellblaue Gestein? Oxit. Dein Anzug kann den Sauerstoff herauslösen.'},
   {t:'Ein Dach über dem Kopf',d:g=>g.roomHint(),done:g=>g.S.bases.some(b=>Object.keys(b.cells).some(k=>g.sealedAt(b,k))),say:'Die Kapsel hat nur eine kleine Reserve. Du brauchst etwas, das bleibt. Bau dir einen dichten Raum.'},
-  {t:'Durchatmen',d:g=>g.S.objs.some(o=>o.type==='gen')?'Fülle Oxit in den Sauerstofferzeuger und geh in den Raum.':'Stell einen Sauerstofferzeuger in deinen Raum. Silikat und Metall brauchst du später noch, geh sparsam damit um.',done:g=>g.room?.air,say:'Dicht. Jetzt fehlt nur noch Luft.'},
-  {t:'Feuer und Eisen',d:g=>g.S.objs.some(o=>o.type==='smelter')?`Baue dunkles Eisenerz ab und schmilz es.<br>Eisenbarren ${Math.min(4,g.S.st.eisen)}/4`:'Baue einen Schmelzofen.',done:g=>g.S.st.eisen>=4,say:'Helm ab. Du hast ein Zuhause auf dem Mars. Mit einem Ofen wird daraus ein Außenposten.'},
-  {t:'Ist da jemand?',d:()=>'Schmilz Silikat zu Glas und baue eine Antenne im Freien.',done:g=>g.S.objs.some(o=>o.type==='antenna'),say:'Auf dem Notkanal rauscht etwas. Mit einer Antenne könntest du es orten.'},
+  {t:'Strom für die Station',d:g=>!hat(g,'solar')?'Stell draußen ein Solarfeld auf. Silikat und Eisenerz findest du als Adern, der Rucksack zeigt dir, was du hast.':'Jetzt eine Batterie. Ohne sie steht nachts alles still.',done:g=>hat(g,'solar')&&hat(g,'battery'),say:'Dicht. Aber ohne Strom läuft hier nichts. Die Sonne ist schwächer als zu Hause, sie reicht trotzdem.'},
+  {t:'Luft vom Mars',d:g=>hat(g,'atm')?(g.S.objs.some(o=>o.type==='atm'&&o.on)?'Geh in den Raum und warte, bis die Anzeige „Atemluft“ meldet.':'Der Luftwandler braucht Strom. Prüfe Solarfeld und Batterie.'):'Stell einen Luftwandler in deinen Raum.',done:g=>g.room?.air&&hat(g,'atm'),say:'Die Marsluft ist fast reines Kohlendioxid. Darin steckt Sauerstoff, man muss ihn nur herausholen.'},
+  {t:'Feuer und Eisen',d:g=>g.S.objs.some(o=>o.type==='smelter')?`Baue dunkles Eisenerz ab und schmilz es.<br>Eisenbarren ${Math.min(4,g.S.st.eisen)}/4`:'Baue einen Schmelzofen.',done:g=>g.S.st.eisen>=4,say:'Helm ab. Du atmest Marsluft, sauber umgewandelt. Für alles Weitere brauchst du Eisen und Glas.'},
+  {t:'Eis unter dem Staub',d:g=>hat(g,'ice')?`Hol das Eis aus dem Bohrer, sobald er etwas gefunden hat.<br>Eis ${Math.min(4,g.S.st.eis)}/4`:'Bau einen Eisbohrer auf das helle Feld bei der Kapsel. Er braucht 2 Eisenbarren und 1 Metallteil.',done:g=>g.S.st.eis>=4,mark:ICE,mn:'Eis',say:'Das Wasser aus der Kapsel reicht noch ein paar Tage. Siehst du das helle Feld? Dort liegt Eis dicht unter dem Staub.'},
+  {t:'Wasser',d:g=>hat(g,'water')?`Leg das Eis in den Wasseraufbereiter.<br>Wasser ${Math.min(8,g.S.st.wasser)}/8 Liter`:'Stell einen Wasseraufbereiter in deinen Raum. Glas schmilzt du aus Silikat.',done:g=>g.S.st.wasser>=8,mark:ICE,mn:'Eis',say:'Schmutziges Eis, aber Eis. Jetzt muss Trinkwasser daraus werden.'},
+  {t:'Grün auf Rot',d:g=>!hat(g,'beet')?'Bau ein Pflanzbeet in einen Raum mit Atemluft. Wird es eng, bau eine Zelle an.':'Wasch den Marsboden im Beet aus und säe etwas.',done:g=>g.S.objs.some(o=>o.type==='beet'&&o.crop),say:'Im Marsboden stecken giftige Salze. Mit Wasser lassen sie sich auswaschen, dann wächst darin etwas.'},
+  {t:'Die erste Ernte',d:g=>{const o=g.S.objs.filter(o=>o.type==='beet'&&o.crop).sort((a,b)=>b.reif-a.reif)[0];return o?(o.reif>=1?'Die Pflanzen sind reif. Ernte sie.':`Noch ${Math.round(100-o.reif*100)} % bis zur Ernte. Bau solange aus: ein zweites Solarfeld oder ein Bett.`):'Säe etwas in dein Beet.'},done:g=>g.S.st.ernte>0,say:'Jetzt braucht es Strom, Luft und Geduld.'},
+  {t:'Eine Nacht aus eigener Kraft',d:g=>'Der Luftwandler muss vom Abend bis zum Morgen durchlaufen. Wisch die Solarfelder ab, lade die Batterie und schlaf im Bett.',done:g=>g.S.st.nacht>0,say:'Frisch geerntet, auf dem Mars. Fehlt nur noch eine Nacht, in der alles von allein läuft.'},
+  {t:'Ist da jemand?',d:()=>'Schmilz Silikat zu Glas und baue eine Antenne im Freien.',done:g=>g.S.objs.some(o=>o.type==='antenna'),say:'Die Station trägt sich selbst. Und auf dem Notkanal rauscht etwas. Mit einer Antenne könntest du es orten.'},
   {t:'Das fremde Signal',d:()=>'Folge der Markierung im Kompass. Nimm genug Oxit mit.',done:g=>g.S.st.log>0,mark:WRECK,say:'Das ist kein Echo. Da sendet jemand, keine fünfhundert Meter entfernt.'},
   {t:'Dein Außenposten',d:()=>'Bereite dich auf den Abstieg vor: Stell den großen Sauerstofftank her.',done:g=>g.S.tools.tank,say:'Warme Luft unter dem Krater. Darauf musst du dich vorbereiten.'},
   {t:'Die Bohrstelle',d:()=>'Folge der Markierung zum Krater. Nimm 4 Eisenbarren, 2 Metallteile und 1 Glas mit.',done:g=>Math.hypot(g.p.x-DRILL.x,g.p.z-DRILL.z)<14||g.S.cave.fixed,mark:DRILL,mn:'Bohrturm',say:'Mit dem großen Tank reicht die Luft. Brandts Bohrstelle liegt in einem Krater im Norden.'},
@@ -50,7 +60,7 @@ class Game{
     this.audio=new Audio(this.set);this.input=new Input(c,this.set);this.ui=new UI(this);
     this.sky=new Sky(this.scene);this.terrain=new Terrain(this.scene,Math.min(8,this.r.capabilities.getMaxAnisotropy()));
     rockDetail(this.terrain.grit);ladeTexturen(Math.min(4,this.r.capabilities.getMaxAnisotropy())).then(()=>{this.texDa=true},e=>console.warn('Texturen fehlen',e));this.capY=groundH(0,0)+.05;this.caps=capsule();this.scene.add(this.caps);this.caps.position.y=this.capY;
-    this.wr=wreck();this.wr.position.set(WRECK.x,groundH(WRECK.x,WRECK.z),WRECK.z);this.scene.add(this.wr);this.cave=new Cave(this.scene);this.deep=false;this.dk=0;
+    this.wr=wreck();this.wr.position.set(WRECK.x,groundH(WRECK.x,WRECK.z),WRECK.z);this.eis=eisfeld(ICE,groundH);this.scene.add(this.wr,this.eis);this.cave=new Cave(this.scene);this.deep=false;this.dk=0;
     this.vm=viewModel();this.cam.add(this.vm);this.vm.visible=false;
     this.head=new THREE.SpotLight(0xfff0dc,0,38,.52,.6,1.3);this.head.position.set(.1,.14,-.75);this.cam.add(this.head,this.head.target);this.head.target.position.set(0,-.1,-2);
     this.p=new THREE.Vector3();this.v=new THREE.Vector3();this.wind=new THREE.Vector3(1.6,-.15,.7);this.fxInit();
@@ -111,12 +121,12 @@ class Game{
   useO2(){const S=this.S;if(!(S.inv.oxit>0)){this.ui.toast('Kein Oxit im Rucksack',1);this.audio.no();return}if(S.o2>.97){this.ui.toast('Tank ist voll');return}S.inv.oxit--;S.o2=Math.min(1,S.o2+OXIT_O2/(S.tools.tank?1.75:1));S.st.o2++;this.audio.o2();this.ui.toast('Sauerstoff aufgefüllt')}
   doBuild(){
     if(this.demo){const r=this.rem;if(!r)return this.audio.no();const c=BUILD.find(b=>b.id===r.type).cost;
-      if(r.t==='obj'){const o=r.o,ex={};if(o.inv)Object.assign(ex,o.inv);if(o.fuel)ex.oxit=o.fuel;if(o.out)for(const k in o.out)ex[k]=(ex[k]||0)+o.out[k];if(o.q)for(const k of o.q)ex[k]=(ex[k]||0)+1;const n=Object.values(ex).reduce((a,b)=>a+b,0);
+      if(r.t==='obj'){const o=r.o,ex={};if(o.inv)Object.assign(ex,o.inv);if(o.fuel)ex.oxit=o.fuel;if(o.eis)ex.eis=o.eis;if(o.out)for(const k in o.out)ex[k]=(ex[k]||0)+o.out[k];if(o.q)for(const k of o.q)ex[k]=(ex[k]||0)+1;const n=Object.values(ex).reduce((a,b)=>a+b,0);
         if(n){this.ui.toast('Erst leeren, dann abreißen',1);return this.audio.no()}}
       this.mark(null);this.base.remove(r);for(const k in c)this.S.inv[k]=(this.S.inv[k]||0)+c[k];this.rem=null;this.audio.brk();this.save();return}
     const a=this.aim,d=BUILD[this.sel];if(!a||a.none||!a.ok){this.audio.no();return}if(!this.can(d.cost)){this.ui.toast('Material fehlt',1);this.audio.no();return}
     this.pay(d.cost);this.base.place(a);this.audio.build();navigator.vibrate?.(18);this.puff(a.x,a.y+.2,a.z,5,1.1);this.save();
-    if(d.id==='gen')this.ui.toast('Jetzt Oxit einfüllen');
+    if(d.id==='gen')this.ui.toast('Jetzt Oxit einfüllen');if(d.id==='beet')this.ui.toast('Jetzt Boden auswaschen');
   }
   mark(r){if(this.mk===r?.id)return;for(const [id,on] of[[this.mk,0],[r?.id,1]]){const m=id&&this.base.meshes.get(id);if(m)m.traverse(o=>{if(!o.isMesh)return;if(on){o.userData.m=o.material;o.material=this.redM||(this.redM=new THREE.MeshStandardMaterial({color:0xff6a55,emissive:0x661108}))}else if(o.userData.m)o.material=o.userData.m})}this.mk=r?.id}
   panelAct(a,v,o){
@@ -124,6 +134,10 @@ class Game{
     if(a==='craft'){const r=RECIPES.find(r=>r.id===v);if(!this.can(r.cost))return;this.pay(r.cost);if(v==='pick1')S.tools.pick=1;if(v==='pick2')S.tools.pick=2;if(v==='tank'){S.tools.tank=true;S.o2/=1.75}if(v==='frame')S.tools.frame=true;if(v==='metall')inv.metall=(inv.metall||0)+2;this.tools();this.audio.craft();this.ui.toast(r.n+' fertig')}
     if(a==='lift'){if(!this.can(LIFT_COST)||S.cave.fixed)return;this.pay(LIFT_COST);S.cave.fixed=1;this.audio.craft();this.ui.toast('Aufzug repariert');this.save();return this.ui.close()}
     if(a==='fuel'){const n=Math.min(+v,inv.oxit||0,GEN_MAX-o.fuel);o.fuel+=n;inv.oxit-=n;this.audio.o2()}
+    if(a==='schmelzen'){const n=Math.min(+v,inv.eis||0,ICE_MAX-o.eis);o.eis+=n;inv.eis-=n;this.audio.pick()}
+    if(a==='waschen'){if(o.boden||S.vorrat.wasser<WASH)return;S.vorrat.wasser-=WASH;o.boden=1;this.audio.o2()}
+    if(a==='saeen'){if(o.crop||!o.boden||S.vorrat.wasser<WATER_CROP)return;S.vorrat.wasser-=WATER_CROP;o.crop=v;o.reif=0;this.audio.pick()}
+    if(a==='ernten'){if(!o.crop||o.reif<1)return;const t=CROPS[o.crop].t;this.ui.toast(`${t} geerntet: +${ernten(S,o)} Rationen`);this.audio.craft()}
     if(a==='smelt'){const n=Math.min(inv[v]||0,SMELT_MAX-o.q.length);for(let i=0;i<n;i++)o.q.push(v);inv[v]-=n;this.audio.pick()}
     if(a==='takeout')for(const k in o.out){const n=this.give(k,o.out[k]);o.out[k]-=n}
     if(a==='store'){o.inv[v]=(o.inv[v]||0)+inv[v];inv[v]=0}if(a==='unstore'){o.inv[v]-=this.give(v,o.inv[v],1)}
@@ -140,7 +154,7 @@ class Game{
     const e=this.cam.position,cp=Math.cos(this.pitch),d=[-Math.sin(this.yaw)*cp,Math.sin(this.pitch),-Math.cos(this.yaw)*cp];let best=null,bs=1;
     const test=(x,y,z,r,o,ext=.3,reach=2.5)=>{const a=x-e.x,b=y-e.y,c=z-e.z,l=Math.hypot(a,b,c);if(l-r>reach)return;const pr=a*d[0]+b*d[1]+c*d[2];if(pr<0)return;const pe=Math.sqrt(Math.max(0,l*l-pr*pr));const s=pe/(r+ext);if(s<1&&s+l*.05<bs){bs=s+l*.05;best=o}};
     for(const it of this.deep?this.cave.near:this.scatter.near){if(Math.abs(it.x-e.x)>6||Math.abs(it.z-e.z)>6)continue;const K=KINDS[it.kind];test(it.x,it.y+it.s*.3,it.z,it.s*(K.loose?1:.95),{t:'n',it,K},K.loose?.38:.1,K.loose?2.7:1.9)}
-    for(const o of this.S.objs)if(['gen','smelter','crate','bed'].includes(o.type))test(o.x,o.y+(o.type==='bed'?.4:.7),o.z,.55,{t:'o',o},.15);
+    for(const o of this.S.objs)if(!['lamp','antenna'].includes(o.type))test(o.x,o.y+(o.type==='bed'?.4:.7),o.z,.55,{t:'o',o},.15);
     if(this.S.bag){const b=this.S.bag;test(b.x,b.y+.3,b.z,.35,{t:'b'},.3)}
     const T=this.wr.userData.term;test(WRECK.x+T[0],this.wr.position.y+T[1],WRECK.z+T[2],.5,{t:'l'},.3);
     const C=this.cave;if(!C.ride)test(C.x,C.cab+1.1,C.z-1.15,.3,{t:'d'},.25);if(this.deep)test(...C.logPos,.3,{t:'l2'},.3);
@@ -151,7 +165,10 @@ class Game{
     if(f.t==='n'&&f.K.loose){if(this.give(f.K.item,1)){this.take(f.it);this.audio.pick();navigator.vibrate?.(8)}this.cool=.26;this.tgt=null;return}
     if(f.t==='n'){if(!S.tools.pick){if(tap){this.ui.toast('Dafür brauchst du eine Spitzhacke',1);this.audio.no()}return}if(this.swing<=0){this.swing=1;this.hitDone=false}return}
     if(!tap)return;
-    if(f.t==='o'){if(f.o.type==='bed')return this.sleep(f.o);this.input.reset();document.exitPointerLock?.();this.ui.show(f.o.type,f.o)}
+    if(f.t==='o'){if(f.o.type==='bed')return this.sleep(f.o);
+      if(f.o.type==='solar'){this.ui.toast(f.o.staub>.03?'Solarfeld sauber gewischt':'Das Solarfeld ist sauber');if(f.o.staub>.03){f.o.staub=0;this.audio.noise(.5,.12,1500,.7);this.puff(f.o.x,f.o.y+.8,f.o.z,4,.6);this.save()}return}
+      if(f.o.type==='ice'){if(!f.o.eis){this.ui.toast(f.o.aus?'Dem Bohrer fehlt Strom':'Noch kein Eis, der Bohrer läuft');return}const n=this.give('eis',f.o.eis);f.o.eis-=n;S.st.eis+=n;if(n)this.audio.pick();this.save();return}
+      if(f.o.type==='battery'||f.o.type==='atm'){this.input.reset();document.exitPointerLock?.();return this.ui.show('station')}this.input.reset();document.exitPointerLock?.();this.ui.show(f.o.type,f.o)}
     if(f.t==='l'){this.input.reset();document.exitPointerLock?.();S.st.log=1;this.ui.show('log')}
     if(f.t==='l2'){this.input.reset();document.exitPointerLock?.();S.cave.log=1;this.ui.show('log2')}
     if(f.t==='d'){if(!S.cave.fixed){this.input.reset();document.exitPointerLock?.();return this.ui.show('lift')}
@@ -171,8 +188,10 @@ class Game{
   sleep(bed){
     const S=this.S;if(!this.room?.air){this.ui.toast('Schlafen geht nur mit Atemluft im Raum',1);return this.audio.no()}
     S.home=[bed.x,bed.y,bed.z];if(S.tod>.24&&S.tod<.72){this.ui.toast('Hier wachst du künftig auf. Schlafen kannst du ab dem Abend.');return}
-    this.dead=1;$('fade').style.opacity=1;setTimeout(()=>{const n=((1.27-S.tod)%1)*DAY;for(const o of S.objs)if(o.type==='gen'&&o.fuel>0)o.fuel=Math.max(1,Math.round(o.fuel-n/GEN_BURN));for(let i=0;i<n;i++)this.base.update(1,this.p,0,{objs:S.objs.filter(o=>o.type==='smelter'),bases:[]},k=>{if(k==='eisen')S.st.eisen++});
-      if(S.tod>.5)S.day++;S.tod=.27;S.hp=1;S.o2=1;S.storm.left=0;S.storm.next=Math.max(S.storm.next,240);this.save();$('fade').style.opacity=0;this.dead=0;this.ui.say('',`Tag ${S.day}. Die Sonne geht auf.`)},1100)}
+    this.dead=1;$('fade').style.opacity=1;setTimeout(()=>{const n=((1.27-S.tod)%1)*DAY;const an=S.objs.some(o=>o.type==='atm'&&o.on);S.storm.left=0;let lang=0;
+      for(let i=0;i<n;i+=2){S.tod+=2/DAY;if(S.tod>=1){S.tod-=1;S.day++}for(const e of tick(S,2,0,o=>this.beetLuft(o)))if(e==='strom')lang=1} // Station läuft weiter
+      if(!an||lang)for(const o of S.objs)if(o.type==='gen'&&o.fuel>0)o.fuel=Math.max(1,Math.round(o.fuel-n/GEN_BURN));for(let i=0;i<n;i++)this.base.update(1,this.p,0,{objs:S.objs.filter(o=>o.type==='smelter'),bases:[]},k=>{if(k==='eisen')S.st.eisen++});
+      S.tod=.27;S.hp=1;S.o2=1;S.storm.left=0;S.storm.next=Math.max(S.storm.next,240);this.save();$('fade').style.opacity=0;this.dead=0;this.ui.say('',`Tag ${S.day}. Die Sonne geht auf.${lang?' In der Nacht ist der Strom ausgegangen.':''}`)},1100)}
   faint(){
     const S=this.S;this.dead=1;this.setBuild(false);$('fade').style.opacity=1;this.input.reset();
     setTimeout(()=>{const inv={...(S.bag?.inv||{})};let n=0;for(const k in S.inv){inv[k]=(inv[k]||0)+S.inv[k];n+=S.inv[k]}
@@ -211,7 +230,7 @@ class Game{
   }
   move(dt){
     const I=this.input,p=this.p,v=this.v,s=Math.sin(this.yaw),c=Math.cos(this.yaw);
-    const sp=I.run?5.4:3.1,wx=(I.mx*c+I.my*s)*sp,wz=(-I.mx*s+I.my*c)*sp,k=1-Math.exp(-dt*(this.ground?11:1.6));
+    const sp=(I.run?5.4:3.1)*tempo(this.S),wx=(I.mx*c+I.my*s)*sp,wz=(-I.mx*s+I.my*c)*sp,k=1-Math.exp(-dt*(this.ground?11:1.6));
     v.x+=(wx-v.x)*k;v.z+=(wz-v.z)*k;
     if(I.jumpKey&&this.ground){v.y=3.35;this.ground=false;this.audio.step(this.onF===1)}
     v.y-=3.71*dt;
@@ -236,32 +255,50 @@ class Game{
     this.p.set(0,C.position.y+CAPS.floor,-.62);this.cshake=sh;
     if(this.dT>=DT){C.position.y=this.capY;C.rotation.set(0,0,0);this.door(1);this.jet=0;this.cshake=0;this.S.landed=true;this.p.y=this.capY+CAPS.floor;this.v.set(0,0,0);this.ground=true;this.play();this.save();this.audio.radio();this.ui.say('Anzug','Außendruck sechs Millibar. Sauerstoff wird knapp. Bewegung empfohlen.')}
   }
+  beetLuft(o){return!!this.base.room(o.x,o.z,o.y)?.air}
+  melde(e){
+    const T={strom:'Der Strom reicht nicht, der Luftwandler steht still. Oxit im Sauerstofferzeuger hilft über die Nacht.',wasser1:'Das Wasser reicht noch einen Tag.',nahrung1:'Die Rationen reichen noch einen Tag.',wasser0:'Das Wasser ist aufgebraucht. Ohne Wasser wirst du langsamer.',nahrung0:'Die Rationen sind aufgebraucht. Ohne Essen wirst du langsamer.'},M=this.gem||(this.gem={});
+    if(this.t-(M[e]??-1e3)<180)return;M[e]=this.t;this.audio.radio();this.ui.say('Anzug',T[e]);
+  }
   survive(dt){
     const S=this.S,p=this.p;S.time+=dt;S.tod+=dt/DAY;if(S.tod>=1){S.tod-=1;S.day++}
     // Sturm
     const st=S.storm;if(st.left>0){st.left-=dt;if(st.left<=0){st.next=420+Math.random()*420;if(!this.deep)this.ui.say('Anzug','Der Sturm zieht ab.')}}else{const o=st.next;st.next-=dt;if(o>40&&st.next<=40&&!this.deep){this.audio.alarm();this.ui.say('Anzug','Staubfront nähert sich. Such dir einen Unterschlupf.')}if(st.next<=0){st.left=st.len=70+Math.random()*45}}
+    this.sa=(this.sa||0)+dt;if(this.sa>=.25){const d=this.sa;this.sa=0;for(const e of tick(S,d,this.stormV,o=>this.beetLuft(o)))this.melde(e)}
     this.rt=(this.rt||0)-dt;if(this.rt<=0){this.rt=.2;this.room=this.base.room(p.x,p.z,p.y)}
     const R=this.room,inCap=Math.hypot(p.x,p.z)<CAPS.r+.1&&p.y>this.capY+.2,storm=this.stormV>.35&&!R?.covered&&!inCap&&!this.deep,big=S.tools.tank?1.75:1;
     this.inside+=((R?.sealed||inCap||this.deep?1:0)-this.inside)*Math.min(1,dt*2.5);
     let w='',wc='';
     if(R?.air){S.o2=Math.min(1,S.o2+dt/7);w='Atemluft';wc='good'}
-    else if(inCap&&S.cap>0){const n=Math.min(1-S.o2,dt/9,S.cap);S.o2+=n;S.cap-=n;w=S.cap>.02?`Notreserve der Kapsel: ${Math.ceil(S.cap/3*100)} %`:'Notreserve leer';wc='good'}
+    else if(inCap&&S.cap>0){const n=Math.min(1-S.o2,dt/9,S.cap);S.o2+=n;S.cap-=n;w=S.cap>.02?`Notreserve der Kapsel: ${Math.ceil(S.cap/CAP_O2*100)} %`:'Notreserve leer';wc='good'}
     else{S.o2-=dt/(O2_TIME*big)*(this.input.run&&this.mv>3.5?1.35:1)*(storm?1.3:1);
-      if(R){if(R.sealed){w='Raum ist dicht, aber ohne Luft';wc='bad'}else if(Object.keys(R.base.edges).length){w='Undicht, es fehlt: '+[...new Set(R.holes)].join(' und ');wc='bad'}}
+      if(R){if(R.sealed){w=R.objs.some(o=>o.type==='atm')?'Luftwandler ohne Strom':'Raum ist dicht, aber ohne Luft';wc='bad'}else if(Object.keys(R.base.edges).length){w='Undicht, es fehlt: '+[...new Set(R.holes)].join(' und ');wc='bad'}}
       else if(storm){w='Staubsturm, höherer Verbrauch';wc='bad'}else if(inCap)w='Notreserve leer';else if(this.deep)w='Warm und feucht, nicht atembar'}
     S.o2=Math.max(0,S.o2);if(S.o2<=0)S.hp-=dt/24;else S.hp=Math.min(1,S.hp+dt/70);
     if(S.o2<.2&&!R?.air){this.al=(this.al||0)-dt;if(this.al<=0){this.al=S.o2<.08?3:9;this.audio.alarm();if(!this.warn){this.warn=1;this.ui.say('Anzug',S.inv.oxit>0?'Sauerstoff kritisch. Oxit im Rucksack verfügbar.':'Sauerstoff kritisch. Such Oxit oder kehr um.')}}}else if(S.o2>.3)this.warn=0;
     if(S.hp<=0){S.hp=0;this.faint()}
     if(R?.air!==this.wasAir){if(R?.air)this.audio.o2();this.wasAir=R?.air}
+    if(!w&&tempo(S)<1){w=S.vorrat.wasser<=0?'Kein Wasser, du bist langsamer':'Nichts zu essen, du bist langsamer';wc='bad'}
     this.w=w;this.wc=wc;
     this.gt=(this.gt||0)-dt;if(this.gt<=0){this.gt=.3;const g=GOALS[S.q];if(g&&g.done(this)&&S.q<GOALS.length-1){S.q++;this.audio.goal();const n=GOALS[S.q];this.showGoal(true);if(n.say)setTimeout(()=>{this.audio.radio();this.ui.say('Anzug',n.say)},900);this.save()}else this.showGoal()}
     this.sv=(this.sv||0)+dt;if(this.sv>15){this.sv=0;this.save()}
+  }
+  zustand(o){
+    const S=this.S,p=n=>Math.round(n*100)+' %',lauf=o.on?'läuft':'kein Strom';
+    if(o.type==='gen')return o.fuel?o.fuel+' Oxit':'leer';
+    if(o.type==='solar')return`${(solarKw({tod:S.tod,objs:[o]},this.stormV)).toFixed(1).replace('.',',')} kW${o.staub>.1?`, Staub ${p(o.staub)}, abwischen`:''}`;
+    if(o.type==='battery')return'Ladung '+p(S.akku/Math.max(1,akkuMax(S)));
+    if(o.type==='atm')return lauf;
+    if(o.type==='ice')return`${o.eis} Eis${o.eis<ICE_MAX?', '+lauf:', voll'}`;
+    if(o.type==='water')return o.eis?`${o.eis} Eis, ${o.aus?'kein Strom':'schmilzt'}`:'leer';
+    if(o.type==='beet')return!o.boden?'Boden auswaschen':!o.crop?'bereit zum Säen':o.reif>=1?CROPS[o.crop].t+' reif':`${CROPS[o.crop].t} ${p(o.reif)}${o.aus?', kein Strom':this.beetLuft(o)?'':', keine Luft'}`;
+    return'';
   }
   hud(){
     const S=this.S,p=this.p,f=this.tgt;let hint='',ic='hand';
     if(this.build)ic='ok';
     else if(f){if(f.t==='n'){if(f.K.loose)hint=f.K.n+' aufheben';else{ic='pick';const m=this.maxHp(f.it),h=S.hits[f.it.id]??m;hint=S.tools.pick?`${f.K.n}<div class="hpb"><i style="width:${h/m*100}%"></i></div>`:`${f.K.n}<small>Spitzhacke nötig</small>`}}
-      else if(f.t==='o')hint=BUILD.find(b=>b.id===f.o.type).n+(f.o.type==='gen'?`<small>${f.o.fuel?f.o.fuel+' Oxit':'leer'}</small>`:'');else hint=f.t==='b'?'Dein Rucksack':f.t==='d'?(S.cave.fixed?(this.deep?'Nach oben fahren':'Nach unten fahren'):'Aufzug<small>defekt</small>'):'Logbuch lesen'}
+      else if(f.t==='o')hint=BUILD.find(b=>b.id===f.o.type).n+`<small>${this.zustand(f.o)}</small>`;else hint=f.t==='b'?'Dein Rucksack':f.t==='d'?(S.cave.fixed?(this.deep?'Nach oben fahren':'Nach unten fahren'):'Aufzug<small>defekt</small>'):'Logbuch lesen'}
     this.ui.icon(ic);const sec=S.o2*O2_TIME*(S.tools.tank?1.75:1);
     this.ui.hud({o2:S.o2,o2t:Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0'),hp:S.hp,where:this.w||'',wc:this.wc,ox:S.inv.oxit||0,hint,hot:!!f&&!this.build,hurt:clamp((.55-S.hp)*1.8,0,.9),lamp:S.lamp});
     const M=[],mk=(n,x,z,c)=>{const d=Math.hypot(x-p.x,z-p.z);if(d>8)M.push({n,d:Math.round(d),a:Math.atan2(x-p.x,-(z-p.z)),c})},b=S.bases[0];
@@ -300,7 +337,7 @@ class Game{
     this.head.intensity=S.lamp&&this.phase==='play'?26:0;this.wr.userData.beacon.material.color.setRGB(Math.sin(this.t*3)>.3?3:.15,Math.sin(this.t*3)>.3?.5:.02,.05);
     this.audio.update(dt,{storm:this.deep?0:this.stormV,inside:this.phase==='descent'?.7:this.inside,run:I.run&&this.mv>3,o2:S.o2,phase:this.phase,jet:this.jet,gen:this.room?.air,air:this.room?.air,day:this.sky.day});
   }
-  surface(on){this.hid=!on;for(const o of[this.terrain.group,this.caps,this.wr,this.base.g,this.sky.dome])o.visible=on;for(const k in this.scatter.mesh)for(const m of this.scatter.mesh[k])m.visible=on;this.cave.g.visible=!on}
+  surface(on){this.hid=!on;for(const o of[this.terrain.group,this.caps,this.wr,this.eis,this.base.g,this.sky.dome])o.visible=on;for(const k in this.scatter.mesh)for(const m of this.scatter.mesh[k])m.visible=on;this.cave.g.visible=!on}
   camera(dt){
     const c=this.cam,p=this.p;this.shake=Math.max(0,this.shake-dt*1.4);
     if(this.phase==='title'){const a=.9+this.t*.02;c.position.set(Math.sin(a)*13,this.capY+3.2,Math.cos(a)*13);c.lookAt(0,this.capY+3.4,0);c.rotateY(.3);return}

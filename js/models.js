@@ -147,6 +147,8 @@ export function capsule(){
 
 /* ---------- Bauteile (Raster 3 m) ---------- */
 const sockel=(b,w,d,x,y,z)=>b.box('metal',W2,w,.12,d,x,y,z); // Abschlussleiste am Boden
+// Kleine Betriebsanzeige: grün läuft, rot fehlt Strom
+function anzeige(G,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(.09,.05,.02),new THREE.MeshBasicMaterial({color:0x26313a}));m.position.set(x,y,z);G.add(m);G.userData.licht=m;return G}
 export const PIECES={
   floor(){const b=new Builder();b.sauber=true;b.t=T.noppen;b.box('matte','#777c80',2.98,.2,2.98,0,-.1,0);b.t=null;b.box('metal',ST,2.7,.02,.05,0,.005,.75);b.box('metal',ST,2.7,.02,.05,0,.005,-.75);b.box('metal',ST,.05,.02,2.7,.75,.005,0);b.box('metal',ST,.05,.02,2.7,-.75,.005,0);
     b.sauber=false;b.box('matte','#7c6f66',2.9,1.6,2.9,0,-1,0);for(const x of[-1,1])for(const z of[-1,1])b.box('metal',DK,.22,3,.22,x*1.4,-1.6,z*1.4);return b.mesh()},
@@ -161,6 +163,20 @@ export const PIECES={
     b.cyl('matte',K2,.34,.44,.5,0,1.21,0,0,0,0,24);b.cyl('metal',ST,.36,.36,.05,0,1.48,0,0,0,0,24);b.cyl('metal',ST,.13,.13,.7,0,1.85,0,0,0,0,18);b.cyl('metal',DK,.17,.17,.06,0,2.2,0,0,0,0,18);
     b.box('metal',DK,.62,.42,.08,0,.5,.5);b.box('glow','#7fe0ff',.16,.05,.02,.51,.68,.505);
     const G=b.mesh(),g=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,.02),new THREE.MeshBasicMaterial({color:0x2a0d05}));g.position.set(0,.5,.55);G.add(g);G.userData.fire=g;return G},
+  solar(){const b=new Builder();b.sauber=true;for(const x of[-.8,.8]){b.cyl('metal',ST,.035,.035,.95,x,.4,-.35);b.cyl('metal',ST,.035,.035,.55,x,.2,.4);b.box('metal',DK,.3,.05,1.1,x,.02,0)}
+    b.box('metal',ST,2.3,.05,1.5,0,.72,0,.35);b.box('metal','#27304a',2.2,.03,1.4,0,.755,.012,.35);
+    const G=b.mesh(),d=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.4),new THREE.MeshStandardMaterial({color:0xa8674a,roughness:1,transparent:true,opacity:0,depthWrite:false}));d.rotation.x=-Math.PI/2+.35;d.position.set(0,.785,.022);d.visible=false;G.add(d);G.userData.staub=d;return G},
+  battery(){const b=new Builder();b.sauber=true;b.box('metal',DK,.8,.08,.5,0,.04,0);b.box('matte',W,.76,1,.46,0,.58,0);for(const y of[.36,.62,.88])b.box('matte',W2,.6,.2,.03,0,y,.235);b.box('metal',OR,.78,.05,.48,0,1.05,0);b.cyl('metal',DK,.05,.05,.12,.2,1.13,0);b.cyl('metal',DK,.05,.05,.12,-.2,1.13,0);return anzeige(b.mesh(),.24,1,.24)},
+  atm(){const b=new Builder();b.sauber=true;b.box('matte',W,.85,.2,.7,0,.1,0);b.box('matte',W,.7,.95,.55,0,.67,0);for(let i=0;i<6;i++)b.box('metal',DK,.5,.04,.03,0,.38+i*.09,.28);b.box('metal',OR,.72,.06,.57,0,1.12,0);b.cyl('metal','#c6d6de',.1,.1,.75,.42,.6,0,0,0,0,16);b.cyl('metal',ST,.16,.16,.35,0,1.3,0,0,0,0,18);b.cyl('metal',DK,.19,.19,.05,0,1.48,0,0,0,0,18);return anzeige(b.mesh(),.2,1,.285)},
+  ice(){const b=new Builder();b.sauber=true;for(let i=0;i<3;i++){const a=i*2.094,x=Math.sin(a),z=Math.cos(a);b.cyl('metal',ST,.035,.045,2.1,x*.3,1,z*.3,-z*.27,0,x*.27);b.cyl('metal',DK,.13,.15,.05,x*.58,.03,z*.58)}
+    b.box('matte',W,.42,.5,.42,0,1.75,0);b.box('metal',OR,.44,.06,.44,0,1.95,0);b.box('matte','#c4c8c8',.5,.35,.4,.5,.2,.35,0,.6);
+    const G=b.mesh(),d=new Builder();d.sauber=true;d.cyl('metal',ST,.045,.045,1.6,0,.75,0);for(let i=0;i<7;i++)d.box('metal',DK,.24,.02,.07,0,.1+i*.17,0,.3,i*.8,0);const m=d.mesh();G.add(m);G.userData.dreh=m;return anzeige(G,0,1.75,.215)},
+  water(){const b=new Builder();b.sauber=true;b.box('matte',W,.8,.75,.6,0,.38,0);b.box('metal',OR,.82,.05,.62,0,.75,0);b.cyl('glass','#fff',.2,.2,.6,-.16,1.08,0,0,0,0,20);b.cyl('crystal','#8fc6de',.17,.17,.38,-.16,.97,0,0,0,0,20);b.cyl('metal',ST,.21,.21,.05,-.16,1.4,0,0,0,0,20);b.cyl('metal',ST,.03,.03,.6,.22,1.05,0);b.box('metal',ST,.4,.05,.05,.03,1.36,0);b.box('metal',DK,.3,.22,.03,.15,.45,.3);return anzeige(b.mesh(),-.2,.6,.305)},
+  beet(){const b=new Builder();b.sauber=true;b.box('matte',W,1.2,.42,.8,0,.21,0);b.box('metal',OR,1.22,.05,.82,0,.4,0);for(const x of[-.57,.57])for(const z of[-.37,.37])b.cyl('metal',ST,.018,.018,1.1,x,.95,z);b.box('metal',ST,1.2,.05,.8,0,1.5,0);b.box('glow','#ffd9f2',1,.02,.12,0,1.47,.15);b.box('glow','#ffd9f2',1,.02,.12,0,1.47,-.15);b.box('glass','#fff',1.12,1,.02,0,.95,-.38);
+    const G=b.mesh(),r=rng(41),e=new Builder();e.sauber=true;e.box('rock','#5b3c2e',1.12,.04,.72,0,.43,0);const E=e.mesh();E.visible=false;G.add(E);G.userData.erde=E;G.userData.pflanzen={};
+    for(const k of['salat','kartoffel']){const g=new THREE.Group();for(let i=0;i<8;i++){const p=new Builder(),n=k==='salat'?9:12;for(let j=0;j<n;j++){const a=j*2.4,h=k==='salat'?.04+j*.008:.08+j*.022,w=k==='salat'?.075:.045;p.add('rock',new THREE.SphereGeometry(1,6,4),j%2?(k==='salat'?'#7fb84a':'#4f8238'):(k==='salat'?'#9acb5c':'#639a45'),Math.sin(a)*.065,h,Math.cos(a)*.065,-.5*Math.cos(a),0,.5*Math.sin(a),w,.014,w)}
+        const q=p.mesh();q.position.set(-.42+(i%4)*.28,.45,i<4?-.17:.17);q.rotation.y=r()*6;const t=new THREE.Group();t.add(q);g.add(t)}g.visible=false;G.add(g);G.userData.pflanzen[k]=g}
+    return G},
   crate(){const b=new Builder();b.sauber=true;b.box('matte','#c4c8c8',1,.6,.65,0,.32,0);for(const y of[.14,.24,.34])for(const s of[-1,1]){b.box('matte','#b3b8b9',.62,.045,.02,0,y,s*.33);b.box('matte','#b3b8b9',.02,.045,.5,s*.505,y,0)}b.box('matte',OR,.14,.06,.01,.25,.47,.328);b.box('metal',OR,1.03,.07,.68,0,.62,0);for(const x of[-.4,.4])b.box('metal',DK,.08,.66,.69,x,.33,0);b.box('metal',ST,.2,.12,.04,0,.45,.35);return b.mesh()},
   bed(){const b=new Builder();b.sauber=true;b.box('metal',ST,.95,.12,2,0,.32,0);for(const x of[-.4,.4])for(const z of[-.9,.9])b.box('metal',DK,.07,.32,.07,x,.16,z);b.box('matte','#5f6f7d',.88,.16,1.9,0,.45,0);b.box('matte','#d9d3c8',.6,.12,.36,0,.57,-.7);b.box('matte',OR,.9,.06,.9,0,.55,.4);return b.mesh()},
   lamp(){const b=new Builder();b.sauber=true;b.cyl('metal',DK,.16,.2,.06,0,.03,0);b.cyl('metal',ST,.03,.03,1.5,0,.78,0);b.cyl('glow','#ffe2b4',.11,.15,.26,0,1.62,0);b.cyl('metal',DK,.17,.12,.07,0,1.78,0);return b.mesh()},
@@ -183,6 +199,14 @@ export function wreck(){
   const l=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:0xff4a30}));l.position.set(5.4,7,-2.1);G.add(l);G.userData.beacon=l;
   G.userData.solid=[[-5,0,2],[-3.5,0,2],[-2,0,2],[-.5,0,2],[1,0,2],[2.5,0,2],[3.4,0,2],[6.3,2.2,.6],[7,1,.5],[5.2,.9,.45],[5.6,-2.2,.2],[-3,5,.9]];
   G.userData.term=[5.2,1.1,.9];return G;
+}
+
+/* ---------- Eisfeld bei der Kapsel ---------- */
+export function eisfeld(ice,H){
+  const b=new Builder(),r=rng(77),y0=H(ice.x,ice.z);
+  for(let i=0;i<110;i++){const a=r()*6.28,d=Math.sqrt(r())*ice.r,x=Math.sin(a)*d,z=Math.cos(a)*d,s=.12+r()*.5*(1-d/ice.r*.6);b.add('crystal',new THREE.DodecahedronGeometry(1,0),i%3?'#dcebf0':'#b9d6e2',x,H(ice.x+x,ice.z+z)-y0,z,r()*.2,r()*6,r()*.2,s,.05+r()*.05,s*(.6+r()*.4))}
+  b.cyl('metal',ST,.03,.03,2.4,0,1.2,-5);b.box('matte',OR,.7,.4,.02,.36,2.15,-5);
+  const G=b.mesh();G.position.set(ice.x,y0,ice.z);return G;
 }
 
 /* ---------- Hand mit Werkzeug ---------- */
