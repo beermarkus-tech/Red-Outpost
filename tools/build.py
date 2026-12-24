@@ -7,7 +7,7 @@ nr=lambda s:int(m[1]) if (m:=re.search(r'NR=(\d+)',s or '')) else 0
 def stand():
     """(eigene Nummer, veröffentlichte Nummer, Spiel geändert?)"""
     git('fetch','-q','origin','main')
-    return nr(open(f'{ROOT}/{F}').read()),nr(git('show',f'origin/main:{F}')),bool(git('diff','--name-only','origin/main','--','js','css','icons','vendor','index.html','sw.js','manifest.webmanifest'))
+    return nr(open(f'{ROOT}/{F}').read()),nr(git('show',f'origin/main:{F}')),bool(git('diff','--name-only','origin/main','--','js','css','icons','tex','vendor','index.html','sw.js','manifest.webmanifest'))
 if __name__=='__main__':
     da,live,neu=stand()
     if da<=live:

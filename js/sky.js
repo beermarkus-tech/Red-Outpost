@@ -1,5 +1,6 @@
 // Himmel, Sonne, Tageszeit, Staub und Sturm
 import * as THREE from '../vendor/three.min.js';
+import {spiegel} from './textures.js';
 import {clamp,lerp,smooth,rng} from './util.js';
 const C=h=>new THREE.Color(h);
 const KEY=[ // Sonnenhöhe, Horizont, Zenit, Sonnenfarbe, Sonnenstärke, Umgebungslicht
@@ -56,6 +57,8 @@ gl_FragColor=vec4(c,1.);
     this.sun.position.copy(pos).addScaledVector(d.y<.09?new THREE.Vector3(d.x,.09,d.z).normalize():d,110);
     const tx=68/2048;this.sun.target.position.set(Math.round(pos.x/tx)*tx,pos.y,Math.round(pos.z/tx)*tx);this.sun.position.add(this.sun.target.position).sub(pos);
     this.hemi.color.copy(this.hor).lerp(C('#ffffff'),.35);this.hemi.intensity=lerp(A[5],B[5],k)*(1-storm*.35)*lerp(1,.62,inside);
+    // Was glatte Bauteile spiegeln: draußen der Himmel, drinnen das Raumlicht
+    spiegel.uHor.value.copy(this.hor);spiegel.uZen.value.copy(this.zen);spiegel.uBod.value.setRGB(.30,.13,.07).multiplyScalar(.08+.75*day*(1-storm*.7));spiegel.uRef.value.set(1-inside*.8,inside*.55);
     this.scene.fog.color.copy(this.hor);this.scene.fog.density=lerp(.0021,.03,storm*storm);
     this.u.night.value=smooth(.05,-.12,el);if(el>.05)this.u.night.value=0;else this.u.night.value=clamp((.05-el)/.17,0,1);
     this.u.storm.value=storm;this.u.t.value=time;this.day=day;

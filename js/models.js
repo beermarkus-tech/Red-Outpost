@@ -1,10 +1,10 @@
 // Alle 3D-Modelle, komplett im Code gebaut
 import * as THREE from '../vendor/three.min.js';
 import {noise,rng} from './util.js';
+import {T,bauMaterial,vermesse} from './textures.js';
 
 export const M={
-  matte:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0}),
-  metal:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.45}),
+  bau:bauMaterial(), // alles Gebaute, Oberfläche je Teil aus textures.js
   rock:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96}),
   crystal:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.1,flatShading:true}),
   glow:new THREE.MeshBasicMaterial({vertexColors:true}),
@@ -31,22 +31,35 @@ vec2 rd=(ra.gb-.5)*2.1+(rb.gb-.5)*1.3;normal=normalize(normal+(viewMatrix*vec4(r
   };
 }
 const m4=new THREE.Matrix4(),e=new THREE.Euler(),q=new THREE.Quaternion();
+// Welche Oberfläche passt zu welchem Teil? art 'matte' oder 'metal', dazu Farbe und Größe
+const FEST={'#a8573a':T.ziegel,'#8b452f':T.ziegel,'#8a4a32':T.beton,'#8d8178':T.beton,'#55565c':T.riffel,'#5d6068':T.riffel,'#27304a':T.solar};
+const STOFF=['#33343a','#5f6f7d','#d9d3c8','#54555c','#5d5e66','#4a4b52','#c9bfb2','#5c4632','#efe6d2','#d8c9a6'];
+function sorte(art,farbe,g,sx,sy,sz){
+  if(farbe in FEST)return FEST[farbe];
+  if(art==='metal')return farbe===OR||farbe===W2?T.lack:T.stahl;
+  if(STOFF.includes(farbe))return T.stoff;
+  g.computeBoundingBox();const b=g.boundingBox,d=[(b.max.x-b.min.x)*sx,(b.max.y-b.min.y)*sy,(b.max.z-b.min.z)*sz].sort((a,c)=>c-a);
+  return d[0]>1.2&&d[1]>.6?T.paneel:T.lack;
+}
 // Sammelt Teile und verschmilzt sie je Material zu einem Netz
 export class Builder{
-  constructor(){this.p={}}
+  constructor(){this.p={};this.t=null;this.n=0;this.sauber=false} // t: Oberfläche fest vorgeben, sauber: ohne Marsstaub
   add(mat,geo,color,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1){
     const g=geo.index?geo.toNonIndexed():geo.clone();
     m4.compose(new THREE.Vector3(x,y,z),q.setFromEuler(e.set(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));g.applyMatrix4(m4);
-    const b=this.p[mat]||(this.p[mat]={pos:[],nor:[],col:[]}),n=g.attributes.position.count,c=new THREE.Color(color);
+    const bau=mat==='matte'||mat==='metal',t=bau?this.t??sorte(mat,color,geo,sx,sy,sz):0;if(bau)mat='bau';
+    const b=this.p[mat]||(this.p[mat]={pos:[],nor:[],col:[],uv:[],rand:[]}),n=g.attributes.position.count,c=new THREE.Color(color);
     const P=g.attributes.position.array,N=g.attributes.normal.array;
     for(let i=0;i<n*3;i++){b.pos.push(P[i]);b.nor.push(N[i])}
     for(let i=0;i<n;i++)b.col.push(c.r,c.g,c.b);
+    if(bau)vermesse(g,P,t,b.uv,b.rand,geo.parameters,++this.n,this.sauber);
     return this;
   }
   box(mat,c,w,h,d,x,y,z,rx=0,ry=0,rz=0){return this.add(mat,new THREE.BoxGeometry(w,h,d),c,x,y,z,rx,ry,rz)}
   cyl(mat,c,r1,r2,h,x,y,z,rx=0,ry=0,rz=0,seg=14){return this.add(mat,new THREE.CylinderGeometry(r1,r2,h,seg),c,x,y,z,rx,ry,rz)}
   geo(mat){const b=this.p[mat],g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(b.col,3));return g}
+    g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(b.col,3));
+    if(mat==='bau'){g.setAttribute('aUv',new THREE.Float32BufferAttribute(b.uv,3));g.setAttribute('aRand',new THREE.Float32BufferAttribute(b.rand,4))}return g}
   mesh(){const G=new THREE.Group();for(const k in this.p){const m=new THREE.Mesh(this.geo(k),M[k]);m.castShadow=k!=='glass'&&k!=='glow';m.receiveShadow=k!=='glow';if(k==='glass')m.renderOrder=3;G.add(m)}return G}
 }
 const W='#cfc6ba',W2='#a59a8e',OR='#d9692b',DK='#33343a',ST='#7d838a',BR='#a8573a';
@@ -135,13 +148,13 @@ export function capsule(){
 /* ---------- Bauteile (Raster 3 m) ---------- */
 const dust=(b,w,d,x,y,z)=>b.box('matte','#8a4a32',w,.12,d,x,y,z);
 export const PIECES={
-  floor(){const b=new Builder();b.box('matte','#8d8178',2.98,.2,2.98,0,-.1,0);b.box('metal',ST,2.7,.02,.05,0,.005,.75);b.box('metal',ST,2.7,.02,.05,0,.005,-.75);b.box('metal',ST,.05,.02,2.7,.75,.005,0);b.box('metal',ST,.05,.02,2.7,-.75,.005,0);
+  floor(){const b=new Builder();b.t=T.riffel;b.box('matte','#8d8178',2.98,.2,2.98,0,-.1,0);b.t=null;b.box('metal',ST,2.7,.02,.05,0,.005,.75);b.box('metal',ST,2.7,.02,.05,0,.005,-.75);b.box('metal',ST,.05,.02,2.7,.75,.005,0);b.box('metal',ST,.05,.02,2.7,-.75,.005,0);
     b.box('matte',BR,2.9,1.6,2.9,0,-1,0);for(const x of[-1,1])for(const z of[-1,1])b.box('metal',DK,.22,3,.22,x*1.4,-1.6,z*1.4);return b.mesh()},
   wall(){const b=new Builder();b.box('matte',W,2.96,2.8,.14,0,1.4,0);for(const x of[-1.42,-.5,.5,1.42])b.box('metal',W2,.1,2.8,.22,x,1.4,0);b.box('metal',OR,2.96,.09,.19,0,2.3,0);dust(b,2.98,.2,0,.06,0);return b.mesh()},
   window(){const b=new Builder();b.box('matte',W,2.96,1,.14,0,.5,0);b.box('matte',W,2.96,.55,.14,0,2.525,0);for(const x of[-1,1])b.box('matte',W,.4,1.3,.14,x*1.28,1.62,0);
     b.box('metal',DK,2.2,.08,.24,0,1.02,0);b.box('metal',DK,2.2,.08,.24,0,2.23,0);for(const x of[-1.06,0,1.06])b.box('metal',DK,.07,1.2,.2,x,1.62,0);b.box('glass','#fff',2.1,1.2,.04,0,1.62,0);dust(b,2.98,.2,0,.06,0);return b.mesh()},
   door(){const b=new Builder();for(const x of[-1,1]){b.box('matte',W,.88,2.8,.14,x*1.04,1.4,0);b.box('metal',OR,.1,2.2,.3,x*.62,1.1,0)}b.box('matte',W,1.3,.62,.14,0,2.49,0);b.box('metal',OR,1.34,.1,.3,0,2.2,0);b.box('glow','#8dffc4',.3,.06,.32,0,2.35,0);
-    const G=b.mesh();for(const s of[-1,1]){const l=new Builder();l.box('metal',ST,.58,2.14,.08,0,0,0);l.box('metal',DK,.05,1.7,.1,-s*.22,0,0);const p=l.mesh();p.position.set(s*.29,1.09,0);G.add(p);(G.userData.leaf||(G.userData.leaf=[])).push([p,s])}return G},
+    const G=b.mesh();for(const s of[-1,1]){const l=new Builder();l.box('metal',ST,.58,2.14,.08,0,1.09,0);l.box('metal',DK,.05,1.7,.1,-s*.22,1.09,0);const p=l.mesh();p.position.set(s*.29,0,0);G.add(p);(G.userData.leaf||(G.userData.leaf=[])).push([p,s])}return G},
   roof(){const b=new Builder();b.box('matte',W,3.02,.16,3.02,0,2.88,0);b.box('matte',W2,2.5,.1,2.5,0,3,0);b.box('metal',DK,.12,.1,2.96,.9,2.78,0);b.box('metal',DK,.12,.1,2.96,-.9,2.78,0);b.box('glow','#ffe9cf',.9,.02,.12,0,2.795,0);dust(b,1.6,1.9,.2,3,.1);return b.mesh()},
   gen(){const b=new Builder();b.box('matte',W,.85,.25,.7,0,.13,0);b.cyl('metal','#c6d6de',.3,.3,1,0,.75,0,0,0,0,18);b.cyl('metal',OR,.32,.32,.1,0,1.2,0);b.cyl('metal',DK,.12,.12,.3,0,1.4,0);b.box('metal',DK,.3,.35,.1,0,.75,.32);b.box('glow','#7fe0ff',.2,.05,.02,0,.82,.38);b.cyl('metal',ST,.05,.05,.9,.38,.6,.1);b.cyl('metal',ST,.05,.05,.9,-.38,.6,.1);return b.mesh()},
   smelter(){const b=new Builder();b.box('matte',BR,1.2,.9,1,0,.45,0);b.box('matte','#8b452f',.95,.5,.8,0,1.1,0);b.cyl('metal',DK,.17,.22,.9,.2,1.75,-.1);b.box('metal',DK,.62,.42,.08,0,.5,.5);b.box('metal',ST,1.24,.07,1.04,0,.9,0);
@@ -173,9 +186,9 @@ export function wreck(){
 /* ---------- Hand mit Werkzeug ---------- */
 export function viewModel(){
   const G=new THREE.Group(),tool=new THREE.Group();
-  const hand=()=>{const b=new Builder();b.cyl('matte','#c9bfb2',.056,.085,.55,0,-.02,.36,Math.PI/2);b.cyl('metal',OR,.066,.066,.035,0,-.02,.13,Math.PI/2);b.cyl('metal',ST,.06,.06,.03,0,-.02,.095,Math.PI/2);b.add('matte',new THREE.SphereGeometry(1,12,9),'#54555c',0,-.005,.02,0,0,0,.056,.042,.075);for(let i=0;i<4;i++){const x=-.039+i*.026;b.add('matte',new THREE.CapsuleGeometry(.0145,.05,3,8),'#5d5e66',x,.004,-.05,1.2);b.add('matte',new THREE.CapsuleGeometry(.0135,.035,3,8),'#4a4b52',x,-.028,-.072,.1)}b.add('matte',new THREE.CapsuleGeometry(.0165,.05,3,8),'#5d5e66',-.052,-.012,-.02,1.1,0,.5);return b.mesh()};
+  const hand=()=>{const b=new Builder();b.sauber=true;b.cyl('matte','#c9bfb2',.056,.085,.55,0,-.02,.36,Math.PI/2);b.cyl('metal',OR,.066,.066,.035,0,-.02,.13,Math.PI/2);b.cyl('metal',ST,.06,.06,.03,0,-.02,.095,Math.PI/2);b.add('matte',new THREE.SphereGeometry(1,12,9),'#54555c',0,-.005,.02,0,0,0,.056,.042,.075);for(let i=0;i<4;i++){const x=-.039+i*.026;b.add('matte',new THREE.CapsuleGeometry(.0145,.05,3,8),'#5d5e66',x,.004,-.05,1.2);b.add('matte',new THREE.CapsuleGeometry(.0135,.035,3,8),'#4a4b52',x,-.028,-.072,.1)}b.add('matte',new THREE.CapsuleGeometry(.0165,.05,3,8),'#5d5e66',-.052,-.012,-.02,1.1,0,.5);return b.mesh()};
   const h=hand();tool.add(h);
-  const pick=c=>{const b=new Builder();b.cyl('matte','#6b5648',.02,.024,.82,0,.2,-.03);b.cyl('metal',ST,.034,.034,.09,0,.56,-.03);
+  const pick=c=>{const b=new Builder();b.sauber=true;b.cyl('matte','#6b5648',.02,.024,.82,0,.2,-.03);b.cyl('metal',ST,.034,.034,.09,0,.56,-.03);
     b.add('metal',new THREE.CylinderGeometry(.006,.036,.33,6),c,0,.55,-.2,-1.72,0,0);b.add('metal',new THREE.CylinderGeometry(.012,.036,.24,6),c,0,.555,.1,1.72,0,0);const m=b.mesh();return m};
   const p1=pick('#7d5a49'),p2=pick('#dfe6ea');tool.add(p1,p2);G.add(tool);
   G.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.frustumCulled=false}});

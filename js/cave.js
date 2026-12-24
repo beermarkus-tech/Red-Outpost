@@ -4,6 +4,7 @@ import {clamp,lerp,smooth,noise,rng} from './util.js';
 import {DRILL,CAVE_DEPTH,LIFT_TIME} from './config.js';
 import {groundH} from './terrain.js';
 import {KINDS} from './scatter.js';
+import {spiegel} from './textures.js';
 import {Builder,M,PIECES} from './models.js';
 
 const W='#cfc6ba',W2='#a59a8e',OR='#d9692b',DK='#33343a',ST='#7d838a';
@@ -102,6 +103,7 @@ export class Cave{
   // k: 0 draußen, 1 tief unten; nach sky.update aufrufen
   mood(sky,k){
     if(k<=0)return;const f=sky.scene.fog;f.color.lerp(FOG,k);f.density=lerp(f.density,.026,k);sky.sun.intensity*=1-k;
+    spiegel.uHor.value.lerp(FOG,k);spiegel.uZen.value.lerp(FOG,k);spiegel.uBod.value.lerp(FOG,k);
     sky.hemi.color.lerp(HEMI,k);sky.hemi.intensity=lerp(sky.hemi.intensity,1.05,k);sky.du.c.value.lerp(MOTE,k);sky.du.a.value=lerp(sky.du.a.value,.2,k);
   }
   update(dt,time){

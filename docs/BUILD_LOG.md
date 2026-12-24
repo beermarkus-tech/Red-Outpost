@@ -35,3 +35,12 @@ Geprüft im simulierten Browser: `tests/hoehlentest.py` (alter Spielstand, Repar
 Entscheidungen: Gelände und Streuung sind unverändert, die Höhle liegt als eigener Raum darunter. Während der Fahrt wird die Oberfläche ausgeblendet, sobald die Kabine zu ist. Es gibt keine zusätzlichen Lichter, die vier der Basis wandern mit. Wer in der Fahrt speichert, steigt beim Laden oben aus. Neue Aufträge nur hinten anfügen, der Spielstand merkt sich die Nummer.
 
 Offen: Helligkeit der Höhle und Bildrate auf dem Tablet, Bauen in der Höhle, Fortsetzung unter dem See.
+
+## Sitzung 5, 2026-12-24
+Gebaut: realistische Oberflächen für alles Gebaute (Bauteile, Geräte, Kapsel, Station, Bohrturm, Aufzug, Werkzeug). Acht Sorten: Lack, vernietete Paneele, Stahl, Riffelblech, Beton, Stoff, Solarzellen, Ziegel. Dazu abgestoßene Kanten, Marsstaub und eine einfache Spiegelung von Himmel oder Raumlicht (`js/textures.js`).
+
+Geprüft im simulierten Browser: Bilder vorher und nachher (außen, nah, innen, Kapsel, Station, Bohrturm, Nacht, Höhle, Werkzeug), Rauchtest, Höhlentest, Start ohne Netz.
+
+Entscheidungen: Die Bilder sind selbst erzeugt (`tools/texturen.py`), keine Fotos. Alle Sorten liegen in einem gemeinsamen Stapel, dadurch reicht ein Material für alles Gebaute. Welche Sorte ein Teil bekommt, entscheidet `sorte()` in `js/models.js` nach Farbe und Größe. Fehlen die Bilder, sieht alles glatt aus wie früher und das Spiel läuft weiter.
+
+Offen: Bildrate auf dem Tablet mit den neuen Oberflächen, Geschmack bei Abnutzung und Staub.

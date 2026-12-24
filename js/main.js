@@ -5,6 +5,7 @@ import {WRECK,DRILL,LIFT_COST,DAY,O2_TIME,OXIT_O2,CAP,CAP_BIG,GEN_MAX,GEN_BURN,S
 import {Terrain,groundH,groundNormal} from './terrain.js';
 import {Scatter,KINDS} from './scatter.js';
 import {Sky} from './sky.js';
+import {ladeTexturen} from './textures.js';
 import {capsule,wreck,viewModel,rockDetail,CAPS} from './models.js';
 import {Base} from './base.js';
 import {Cave} from './cave.js';
@@ -48,7 +49,7 @@ class Game{
     this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(70,1,.07,1200);this.cam.rotation.order='YXZ';this.scene.add(this.cam);
     this.audio=new Audio(this.set);this.input=new Input(c,this.set);this.ui=new UI(this);
     this.sky=new Sky(this.scene);this.terrain=new Terrain(this.scene,Math.min(8,this.r.capabilities.getMaxAnisotropy()));
-    rockDetail(this.terrain.grit);this.capY=groundH(0,0)+.05;this.caps=capsule();this.scene.add(this.caps);this.caps.position.y=this.capY;
+    rockDetail(this.terrain.grit);ladeTexturen(Math.min(4,this.r.capabilities.getMaxAnisotropy())).then(()=>{this.texDa=true},e=>console.warn('Texturen fehlen',e));this.capY=groundH(0,0)+.05;this.caps=capsule();this.scene.add(this.caps);this.caps.position.y=this.capY;
     this.wr=wreck();this.wr.position.set(WRECK.x,groundH(WRECK.x,WRECK.z),WRECK.z);this.scene.add(this.wr);this.cave=new Cave(this.scene);this.deep=false;this.dk=0;
     this.vm=viewModel();this.cam.add(this.vm);this.vm.visible=false;
     this.head=new THREE.SpotLight(0xfff0dc,0,38,.52,.6,1.3);this.head.position.set(.1,.14,-.75);this.cam.add(this.head,this.head.target);this.head.target.position.set(0,-.1,-2);
