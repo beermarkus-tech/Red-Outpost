@@ -53,3 +53,12 @@ Geprüft im simulierten Browser: Vergleichsbilder, Rauchtest, Höhlentest, Start
 Entscheidungen: Die Fotos liefern nur Struktur und Abweichung, die Grundfarbe kommt weiter vom Bauteil. So passen sie zu jeder Farbe. `tools/texturen.py` lädt die Fotos selbst und braucht dafür Netz.
 
 Offen: Bildrate auf dem Tablet, Geschmack bei Abnutzung und Staub.
+
+## Sitzung 7, 2026-12-24
+Gebaut: Bauwerke sehen nach Raumfahrt statt nach Industrie aus. Wände und Kapsel aus hellen Verbundplatten mit Dichtungsfugen, Kunststoff statt lackiertem Metall, Noppenbelag, sauberes Aluminium, kein Rost. Einrichtung neu und staubfrei (`b.sauber`), der Schmelzofen hat ein neues Modell mit Hitzeschutzkacheln, die Kiste Rippen. Kanten wirken abgerundet.
+
+Geprüft im simulierten Browser: Vergleichsbilder, Rauchtest, Höhlentest, Start ohne Netz.
+
+Entscheidungen (Wunsch von Markus): Grundmaterial ist Kunststoff, Selbstgebautes sieht neu aus, keine Ziegel. Marsstaub liegt nur leicht unten an den Wänden, auf der Kapsel und auf Verlassenem. Sorten heißen jetzt kunststoff, verbund, alu, noppen, beton, stoff, solar, keramik. Fotos nur noch für Beton und Stoff.
+
+Offen: Bildrate auf dem Tablet, Geschmack.

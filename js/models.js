@@ -32,14 +32,14 @@ vec2 rd=(ra.gb-.5)*2.1+(rb.gb-.5)*1.3;normal=normalize(normal+(viewMatrix*vec4(r
 }
 const m4=new THREE.Matrix4(),e=new THREE.Euler(),q=new THREE.Quaternion();
 // Welche Oberfläche passt zu welchem Teil? art 'matte' oder 'metal', dazu Farbe und Größe
-const FEST={'#a8573a':T.ziegel,'#8b452f':T.ziegel,'#8a4a32':T.beton,'#8d8178':T.beton,'#55565c':T.riffel,'#5d6068':T.riffel,'#27304a':T.solar};
+const FEST={'#3b3e44':T.keramik,'#8d8178':T.beton,'#7c6f66':T.beton,'#55565c':T.noppen,'#5d6068':T.noppen,'#27304a':T.solar};
 const STOFF=['#33343a','#5f6f7d','#d9d3c8','#54555c','#5d5e66','#4a4b52','#c9bfb2','#5c4632','#efe6d2','#d8c9a6'];
 function sorte(art,farbe,g,sx,sy,sz){
   if(farbe in FEST)return FEST[farbe];
-  if(art==='metal')return farbe===OR||farbe===W2?T.lack:T.stahl;
+  if(art==='metal')return farbe===OR||farbe===W2?T.kunststoff:T.alu;
   if(STOFF.includes(farbe))return T.stoff;
   g.computeBoundingBox();const b=g.boundingBox,d=[(b.max.x-b.min.x)*sx,(b.max.y-b.min.y)*sy,(b.max.z-b.min.z)*sz].sort((a,c)=>c-a);
-  return d[0]>1.2&&d[1]>.6?T.paneel:T.lack;
+  return d[0]>1.2&&d[1]>.6?T.verbund:T.kunststoff;
 }
 // Sammelt Teile und verschmilzt sie je Material zu einem Netz
 export class Builder{
@@ -62,7 +62,7 @@ export class Builder{
     if(mat==='bau'){g.setAttribute('aUv',new THREE.Float32BufferAttribute(b.uv,3));g.setAttribute('aRand',new THREE.Float32BufferAttribute(b.rand,4))}return g}
   mesh(){const G=new THREE.Group();for(const k in this.p){const m=new THREE.Mesh(this.geo(k),M[k]);m.castShadow=k!=='glass'&&k!=='glow';m.receiveShadow=k!=='glow';if(k==='glass')m.renderOrder=3;G.add(m)}return G}
 }
-const W='#cfc6ba',W2='#a59a8e',OR='#d9692b',DK='#33343a',ST='#7d838a',BR='#a8573a';
+const W='#dedcd6',W2='#a8acae',OR='#d9692b',DK='#33343a',ST='#8d939a';
 
 function rockGeo(seed,detail,sy=1,rough=.35){
   const g=new THREE.IcosahedronGeometry(1,detail),p=g.attributes.position;
@@ -146,23 +146,25 @@ export function capsule(){
 }
 
 /* ---------- Bauteile (Raster 3 m) ---------- */
-const dust=(b,w,d,x,y,z)=>b.box('matte','#8a4a32',w,.12,d,x,y,z);
+const sockel=(b,w,d,x,y,z)=>b.box('metal',W2,w,.12,d,x,y,z); // Abschlussleiste am Boden
 export const PIECES={
-  floor(){const b=new Builder();b.t=T.riffel;b.box('matte','#8d8178',2.98,.2,2.98,0,-.1,0);b.t=null;b.box('metal',ST,2.7,.02,.05,0,.005,.75);b.box('metal',ST,2.7,.02,.05,0,.005,-.75);b.box('metal',ST,.05,.02,2.7,.75,.005,0);b.box('metal',ST,.05,.02,2.7,-.75,.005,0);
-    b.box('matte',BR,2.9,1.6,2.9,0,-1,0);for(const x of[-1,1])for(const z of[-1,1])b.box('metal',DK,.22,3,.22,x*1.4,-1.6,z*1.4);return b.mesh()},
-  wall(){const b=new Builder();b.box('matte',W,2.96,2.8,.14,0,1.4,0);for(const x of[-1.42,-.5,.5,1.42])b.box('metal',W2,.1,2.8,.22,x,1.4,0);b.box('metal',OR,2.96,.09,.19,0,2.3,0);dust(b,2.98,.2,0,.06,0);return b.mesh()},
+  floor(){const b=new Builder();b.sauber=true;b.t=T.noppen;b.box('matte','#777c80',2.98,.2,2.98,0,-.1,0);b.t=null;b.box('metal',ST,2.7,.02,.05,0,.005,.75);b.box('metal',ST,2.7,.02,.05,0,.005,-.75);b.box('metal',ST,.05,.02,2.7,.75,.005,0);b.box('metal',ST,.05,.02,2.7,-.75,.005,0);
+    b.sauber=false;b.box('matte','#7c6f66',2.9,1.6,2.9,0,-1,0);for(const x of[-1,1])for(const z of[-1,1])b.box('metal',DK,.22,3,.22,x*1.4,-1.6,z*1.4);return b.mesh()},
+  wall(){const b=new Builder();b.box('matte',W,2.96,2.8,.14,0,1.4,0);for(const x of[-1.42,-.5,.5,1.42])b.box('metal',W2,.1,2.8,.22,x,1.4,0);b.box('metal',OR,2.96,.09,.19,0,2.3,0);sockel(b,2.98,.2,0,.06,0);return b.mesh()},
   window(){const b=new Builder();b.box('matte',W,2.96,1,.14,0,.5,0);b.box('matte',W,2.96,.55,.14,0,2.525,0);for(const x of[-1,1])b.box('matte',W,.4,1.3,.14,x*1.28,1.62,0);
-    b.box('metal',DK,2.2,.08,.24,0,1.02,0);b.box('metal',DK,2.2,.08,.24,0,2.23,0);for(const x of[-1.06,0,1.06])b.box('metal',DK,.07,1.2,.2,x,1.62,0);b.box('glass','#fff',2.1,1.2,.04,0,1.62,0);dust(b,2.98,.2,0,.06,0);return b.mesh()},
+    b.box('metal',DK,2.2,.08,.24,0,1.02,0);b.box('metal',DK,2.2,.08,.24,0,2.23,0);for(const x of[-1.06,0,1.06])b.box('metal',DK,.07,1.2,.2,x,1.62,0);b.box('glass','#fff',2.1,1.2,.04,0,1.62,0);sockel(b,2.98,.2,0,.06,0);return b.mesh()},
   door(){const b=new Builder();for(const x of[-1,1]){b.box('matte',W,.88,2.8,.14,x*1.04,1.4,0);b.box('metal',OR,.1,2.2,.3,x*.62,1.1,0)}b.box('matte',W,1.3,.62,.14,0,2.49,0);b.box('metal',OR,1.34,.1,.3,0,2.2,0);b.box('glow','#8dffc4',.3,.06,.32,0,2.35,0);
     const G=b.mesh();for(const s of[-1,1]){const l=new Builder();l.box('metal',ST,.58,2.14,.08,0,1.09,0);l.box('metal',DK,.05,1.7,.1,-s*.22,1.09,0);const p=l.mesh();p.position.set(s*.29,0,0);G.add(p);(G.userData.leaf||(G.userData.leaf=[])).push([p,s])}return G},
-  roof(){const b=new Builder();b.box('matte',W,3.02,.16,3.02,0,2.88,0);b.box('matte',W2,2.5,.1,2.5,0,3,0);b.box('metal',DK,.12,.1,2.96,.9,2.78,0);b.box('metal',DK,.12,.1,2.96,-.9,2.78,0);b.box('glow','#ffe9cf',.9,.02,.12,0,2.795,0);dust(b,1.6,1.9,.2,3,.1);return b.mesh()},
-  gen(){const b=new Builder();b.box('matte',W,.85,.25,.7,0,.13,0);b.cyl('metal','#c6d6de',.3,.3,1,0,.75,0,0,0,0,18);b.cyl('metal',OR,.32,.32,.1,0,1.2,0);b.cyl('metal',DK,.12,.12,.3,0,1.4,0);b.box('metal',DK,.3,.35,.1,0,.75,.32);b.box('glow','#7fe0ff',.2,.05,.02,0,.82,.38);b.cyl('metal',ST,.05,.05,.9,.38,.6,.1);b.cyl('metal',ST,.05,.05,.9,-.38,.6,.1);return b.mesh()},
-  smelter(){const b=new Builder();b.box('matte',BR,1.2,.9,1,0,.45,0);b.box('matte','#8b452f',.95,.5,.8,0,1.1,0);b.cyl('metal',DK,.17,.22,.9,.2,1.75,-.1);b.box('metal',DK,.62,.42,.08,0,.5,.5);b.box('metal',ST,1.24,.07,1.04,0,.9,0);
+  roof(){const b=new Builder();b.box('matte',W,3.02,.16,3.02,0,2.88,0);b.box('matte',W2,2.5,.1,2.5,0,3,0);b.box('metal',DK,.12,.1,2.96,.9,2.78,0);b.box('metal',DK,.12,.1,2.96,-.9,2.78,0);b.box('glow','#ffe9cf',.9,.02,.12,0,2.795,0);return b.mesh()},
+  gen(){const b=new Builder();b.sauber=true;b.box('matte',W,.85,.25,.7,0,.13,0);b.cyl('metal','#c6d6de',.3,.3,1,0,.75,0,0,0,0,18);b.cyl('metal',OR,.32,.32,.1,0,1.2,0);b.cyl('metal',DK,.12,.12,.3,0,1.4,0);b.box('metal',DK,.3,.35,.1,0,.75,.32);b.box('glow','#7fe0ff',.2,.05,.02,0,.82,.38);b.cyl('metal',ST,.05,.05,.9,.38,.6,.1);b.cyl('metal',ST,.05,.05,.9,-.38,.6,.1);return b.mesh()},
+  smelter(){const b=new Builder(),K2='#3b3e44';b.sauber=true;b.box('matte',DK,1.1,.1,.9,0,.05,0);b.box('matte',W,1.2,.8,1,0,.5,0);b.box('matte',K2,.96,.62,.04,-.04,.47,.5);for(const s of[-1,1])for(let i=0;i<4;i++)b.box('metal',DK,.02,.03,.5,s*.6,.3+i*.09,0);b.box('metal',OR,1.22,.04,1.02,0,.8,0);b.box('metal',ST,1.24,.07,1.04,0,.93,0);
+    b.cyl('matte',K2,.34,.44,.5,0,1.21,0,0,0,0,24);b.cyl('metal',ST,.36,.36,.05,0,1.48,0,0,0,0,24);b.cyl('metal',ST,.13,.13,.7,0,1.85,0,0,0,0,18);b.cyl('metal',DK,.17,.17,.06,0,2.2,0,0,0,0,18);
+    b.box('metal',DK,.62,.42,.08,0,.5,.5);b.box('glow','#7fe0ff',.16,.05,.02,.51,.68,.505);
     const G=b.mesh(),g=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,.02),new THREE.MeshBasicMaterial({color:0x2a0d05}));g.position.set(0,.5,.55);G.add(g);G.userData.fire=g;return G},
-  crate(){const b=new Builder();b.box('matte','#8e877d',1,.6,.65,0,.32,0);b.box('metal',OR,1.03,.07,.68,0,.62,0);for(const x of[-.4,.4])b.box('metal',DK,.08,.66,.69,x,.33,0);b.box('metal',ST,.2,.12,.04,0,.45,.35);return b.mesh()},
-  bed(){const b=new Builder();b.box('metal',ST,.95,.12,2,0,.32,0);for(const x of[-.4,.4])for(const z of[-.9,.9])b.box('metal',DK,.07,.32,.07,x,.16,z);b.box('matte','#5f6f7d',.88,.16,1.9,0,.45,0);b.box('matte','#d9d3c8',.6,.12,.36,0,.57,-.7);b.box('matte',OR,.9,.06,.9,0,.55,.4);return b.mesh()},
-  lamp(){const b=new Builder();b.cyl('metal',DK,.16,.2,.06,0,.03,0);b.cyl('metal',ST,.03,.03,1.5,0,.78,0);b.cyl('glow','#ffe2b4',.11,.15,.26,0,1.62,0);b.cyl('metal',DK,.17,.12,.07,0,1.78,0);return b.mesh()},
-  antenna(){const b=new Builder();b.box('matte',W,.6,.4,.5,0,.2,0);b.cyl('metal',ST,.05,.08,3.6,0,2,0);b.add('metal',new THREE.SphereGeometry(.7,16,8,0,6.3,0,1.1),'#c9ced2',0,3.3,.35,-1.9,0,0);b.box('metal',DK,.05,.05,.7,0,3.35,.5,.35);b.box('glow','#ff5a3c',.09,.09,.09,0,3.86,0);return b.mesh()}
+  crate(){const b=new Builder();b.sauber=true;b.box('matte','#c4c8c8',1,.6,.65,0,.32,0);for(const y of[.14,.24,.34])for(const s of[-1,1]){b.box('matte','#b3b8b9',.62,.045,.02,0,y,s*.33);b.box('matte','#b3b8b9',.02,.045,.5,s*.505,y,0)}b.box('matte',OR,.14,.06,.01,.25,.47,.328);b.box('metal',OR,1.03,.07,.68,0,.62,0);for(const x of[-.4,.4])b.box('metal',DK,.08,.66,.69,x,.33,0);b.box('metal',ST,.2,.12,.04,0,.45,.35);return b.mesh()},
+  bed(){const b=new Builder();b.sauber=true;b.box('metal',ST,.95,.12,2,0,.32,0);for(const x of[-.4,.4])for(const z of[-.9,.9])b.box('metal',DK,.07,.32,.07,x,.16,z);b.box('matte','#5f6f7d',.88,.16,1.9,0,.45,0);b.box('matte','#d9d3c8',.6,.12,.36,0,.57,-.7);b.box('matte',OR,.9,.06,.9,0,.55,.4);return b.mesh()},
+  lamp(){const b=new Builder();b.sauber=true;b.cyl('metal',DK,.16,.2,.06,0,.03,0);b.cyl('metal',ST,.03,.03,1.5,0,.78,0);b.cyl('glow','#ffe2b4',.11,.15,.26,0,1.62,0);b.cyl('metal',DK,.17,.12,.07,0,1.78,0);return b.mesh()},
+  antenna(){const b=new Builder();b.sauber=true;b.box('matte',W,.6,.4,.5,0,.2,0);b.cyl('metal',ST,.05,.08,3.6,0,2,0);b.add('metal',new THREE.SphereGeometry(.7,16,8,0,6.3,0,1.1),'#c9ced2',0,3.3,.35,-1.9,0,0);b.box('metal',DK,.05,.05,.7,0,3.35,.5,.35);b.box('glow','#ff5a3c',.09,.09,.09,0,3.86,0);return b.mesh()}
 };
 
 /* ---------- Verlassene Station (Signal) ---------- */
@@ -172,7 +174,7 @@ export function wreck(){
   b.add('matte',seg,'#b5a698',0,1.1,0,0,0,Math.PI/2);for(const x of[-4,-1.4,1.4,4])b.add('metal',new THREE.TorusGeometry(2.14,.1,6,24),ST,x,1.1,0,0,Math.PI/2,0);
   b.add('matte',new THREE.SphereGeometry(2.08,18,10,0,6.3,0,1.57),'#a39585',-4,1.1,0,0,0,Math.PI/2);
   b.box('matte',OR,1.6,.3,.06,-1,2.35,1.68,-.65);
-  b.box('metal',DK,2.6,.05,1.4,2,.12,4.4,.12,.5,.1);b.box('metal','#27304a',3,.05,1.5,-3,.7,5,.9,.25,.1);b.box('metal','#27304a',3,.05,1.5,-6.2,.35,4.2,.25,.7,-.12);b.cyl('metal',ST,.05,.05,2,-3,.5,5.3);
+  b.box('metal','#27304a',2.6,.05,1.4,2,.12,4.4,.12,.5,.1);b.box('metal','#27304a',3,.05,1.5,-3,.7,5,.9,.25,.1);b.box('metal','#27304a',3,.05,1.5,-6.2,.35,4.2,.25,.7,-.12);b.cyl('metal',ST,.05,.05,2,-3,.5,5.3);
   b.box('matte','#8e877d',1,.7,.7,6.3,.3,2.2,.1,.6,.15);b.box('matte','#8e877d',.8,.6,.6,7,.25,1,-.1,.2,0);
   b.cyl('metal',ST,.06,.1,7,5.6,3.4,-2.2,.06,0,.05);b.box('metal',DK,1.4,.05,.05,5.4,6,-2.1);
   // Terminal

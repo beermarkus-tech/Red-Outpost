@@ -1,3 +1,2 @@
-Fotos von Poly Haven (https://polyhaven.com), Lizenz CC0: green_metal_rust (lack, paneel), metal_plate (riffel),
-concrete_floor_02 (beton), factory_brick (ziegel), denim_fabric_03 (stoff). Bearbeitet mit tools/texturen.py.
-stahl und solar sind gerechnet, ebenso Fugen, Nieten und Kratzer der Paneele.
+Fotos von Poly Haven (https://polyhaven.com), Lizenz CC0: concrete_floor_02 (beton), denim_fabric_03 (stoff).
+Alles andere ist gerechnet: tools/texturen.py.

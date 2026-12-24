@@ -7,7 +7,7 @@ import {KINDS} from './scatter.js';
 import {spiegel} from './textures.js';
 import {Builder,M,PIECES} from './models.js';
 
-const W='#cfc6ba',W2='#a59a8e',OR='#d9692b',DK='#33343a',ST='#7d838a';
+const W='#dedcd6',W2='#a8acae',OR='#d9692b',DK='#33343a',ST='#8d939a';
 const G=.8,X0=-28,Z0=-12,NX=78,NZ=118; // Raster; Schachtkanten (±1,6) liegen genau auf Rasterlinien
 const LAKE=[-8,65,8.5],CAMP=[7,54],WATER=-5.15;
 // Gänge und Hallen als Kapseln: x1,z1,x2,z2,Radius (Meter ab Schachtmitte, +z ist Süden)
@@ -161,7 +161,8 @@ export class Cave{
     for(const [x,z,s] of CRYST){const y=fy(x,z);for(let i=0;i<7;i++){const a=i*.9+r(),l=s*(.6+r()*.9),q=i?.35+r()*.45:0;h.add('crystal',new THREE.CylinderGeometry(0,l*.17,l,6),i%2?'#8fdcff':'#c4f0ff',x+Math.cos(a)*s*.3*(i?1:0),y+l*.38,z+Math.sin(a)*s*.3*(i?1:0),Math.sin(a)*q,0,-Math.cos(a)*q)}
       this.solid.push([x,z,s*.45]);this.blue.push([this.x+x,this.y0+y+s*1.1,this.z+z,2.5+s*1.6,0x58c8f0])}
     const cr=new THREE.Mesh(h.geo('crystal'),this.glowM);this.g.add(cr);
-    const put=(t,x,z,ry=0,s=0)=>{const m=PIECES[t]();m.position.set(x,fy(x,z),z);m.rotation.y=ry;this.g.add(m);if(s)this.solid.push([x,z,s]);return m};
+    const put=(t,x,z,ry=0,s=0)=>{const m=PIECES[t]();m.traverse(o=>{const u=o.geometry?.attributes.aUv;if(u)for(let i=0;i<u.count;i++)u.setZ(i,Math.floor(u.getZ(i)+.1))}); // Brandts Sachen sind nicht neu: mit Staub
+      m.position.set(x,fy(x,z),z);m.rotation.y=ry;this.g.add(m);if(s)this.solid.push([x,z,s]);return m};
     for(const [x,z] of LAMPS){put('lamp',x,z,0,.12);this.lamps.push([this.x+x,this.y0+fy(x,z)+1.75,this.z+z])}
     // Kabel von Lampe zu Lampe
     [[1.4,1.6],...LAMPS].reduce((p,q)=>{const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.8);let o=null;for(let i=0;i<=n;i++){const x=lerp(p[0],q[0],i/n),z=lerp(p[1],q[1],i/n)+Math.sin(i*1.3)*.12,v=new THREE.Vector3(x,fy(x,z)+.03,z);if(o){const d=v.clone().sub(o),g=new THREE.CylinderGeometry(.022,.022,d.length()+.02,5);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));b.add('matte',g,DK,(o.x+v.x)/2,(o.y+v.y)/2,(o.z+v.z)/2)}o=v}return q});

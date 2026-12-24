@@ -1,5 +1,5 @@
 # Erzeugt die Oberflächen der Bauwerke in tex/ (nahtlos kachelbar, 1024 Pixel). Braucht numpy, scipy und Pillow.
-# Sechs Sorten beruhen auf Fotos von Poly Haven (polyhaven.com, Lizenz CC0), Stahl und Solarzellen sind gerechnet.
+# Beton und Stoff beruhen auf Fotos von Poly Haven (polyhaven.com, Lizenz CC0), alles andere ist gerechnet.
 # Aufruf: python3 tools/texturen.py [name ...]
 # Je Sorte zwei Bilder: <name>-farbe.jpg (Wurzel der Farbe, 0,707 = Farbe des Bauteils unverändert)
 # und <name>-karten.jpg, vier Felder: Normale x, Normale y / Rauheit, Metall.
@@ -55,59 +55,46 @@ def foto(name,bunt=.6,glatt=.7,kraft=1.,hart=1.,hoch=2.):
     return np.clip(f,0,2),(n[...,0]*kraft,n[...,1]*kraft),bild('Rough')[...,1]
 NULL=np.zeros((N,N),np.float32)
 
-ROST=np.array([.30,.125,.055])*2;BLANK=np.array([.50,.49,.47])*2
-def lack(seed,extra_h=None,schmutz=None,mehr=None):
-    """Lackiertes Blech: Orangenhaut, Laufspuren, Kratzer, Abplatzer mit Rostrand"""
-    fleck=rausch(seed,2,14,1.2);fein=rausch(seed+1,60,420,.3);lauf=rausch(seed+2,3,120,.7,1.,14.)
-    f=1+.045*fleck+.018*fein-.085*st(.3,2.4,lauf)-.05*st(.6,2.2,rausch(seed+3,5,60,1.))
-    abpl=rausch(seed+4,5,260,1.05)+.9*rausch(seed+5,2,7,1.)+(0 if mehr is None else mehr)
-    chip=st(3.62,3.72,abpl);rand=st(3.25,3.7,abpl)*(1-chip)
-    kr=kratzer(seed+6,46,30,330);tief=kratzer(seed+7,9,40,240,2)
-    g=f*(1+.16*kr*(1-chip));
-    if schmutz is not None:g=g*(1-.62*np.clip(schmutz,0,1))
-    c=grau(g)*np.array([1,.99,.975],np.float32)
-    c=misch(c,np.array([.62,.42,.30]),rand*.55)
-    m=np.clip(chip+tief*.8,0,1);rost=st(-.2,1.3,rausch(seed+8,20,200,.8))*chip
-    c=misch(c,BLANK*.8,m);c=misch(c,ROST*.75,rost*.85)
-    h=1.6*rausch(seed+9,2,7,1.)+.05*fein-1.5*weich(chip,.8)-.9*tief-.3*kr
-    if extra_h is not None:h=h+extra_h
-    rau=.50+.06*fleck+.05*fein*.5+.10*st(.3,2.4,lauf)-.10*kr
-    if schmutz is not None:rau=rau+.3*np.clip(schmutz,0,1)
-    rau=rau*(1-m)+(.42+.35*rost)*m
-    return c,h,rau,m*(1-rost*.9)
-
-def mach_lack():
-    f,n,r=foto('green_metal_rust',.65,.8,1,1,1.15);ab('lack',f,NULL,r,NULL,1,n)
-def mach_paneel():
-    # Fuge am Kachelrand, Nietenreihen daneben, eine eingeprägte Sicke
-    d=np.minimum(np.minimum(X,1-X),np.minimum(Y,1-Y))*N
-    fuge=1-st(2.5,5.5,d);h=-5*fuge+1.2*st(5,16,d)
-    h+=1.0*(st(0,1,1-np.abs(d-74)/7))
-    niet=np.zeros((N,N),np.float32);unten=np.zeros((N,N),np.float32);n=12
-    for i in range(n):
-        for a,b in[((i+.5)/n,30/N),((i+.5)/n,1-30/N),(30/N,(i+.5)/n),(1-30/N,(i+.5)/n)]:
-            x0,y0=a*N,b*N;xi,yi=int(x0),int(y0);R=11
-            xs=np.arange(max(0,xi-R),min(N,xi+R+1));ys=np.arange(max(0,yi-R),min(N,yi+R+1));gx,gy=np.meshgrid(xs,ys)
-            r=np.hypot(gx-x0,gy-y0);niet[np.ix_(ys,xs)]=np.maximum(niet[np.ix_(ys,xs)],np.sqrt(np.clip(1-(r/7.5)**2,0,1)))
-            unten[int(y0)%N,int(x0)%N]=1
-    h+=5.5*niet;hof=st(.0,.5,weich(niet,4))*(niet<.05)
-    # Schmutzfahnen unter Nieten und Fugen
-    k=np.zeros(260);k[:]=np.exp(-np.arange(260)/75);fahne=nd.convolve1d(weich(unten,2.2)*30,np.r_[np.zeros(259),k],axis=0,mode='wrap')
-    s=rausch(31,4,160,.6,1.,10.);schm=.95*fuge+.42*hof+.30*np.clip(fahne,0,1)*st(-.6,1.2,s)+.24*(1-st(3,46,d))*st(-1,1.4,rausch(32,6,90,.9))
-    _,hh,_,m=lack(20,h,schm,.55*np.exp(-d/20)+.5*niet)
-    f,n,r=foto('green_metal_rust',.65,.8,1,1,1.15);f=f[:,::-1];n=(-n[0][:,::-1],n[1][:,::-1]);r=r[:,::-1] # gespiegelt, damit es anders aussieht als der Lack
-    f=f*(1-.6*np.clip(schm,0,1))[...,None];f=misch(f,BLANK*.8,m*.8);ab('paneel',f,hh,np.clip(r+.25*schm,0,1),m*.8,.6,n)
-def mach_stahl():
-    b=rausch(40,8,500,.15,.03,1.);b2=rausch(41,4,300,.4,.05,1.);wolke=rausch(42,2,20,1.2);kr=kratzer(43,150,20,260);t=kratzer(44,18,40,300,2)
-    ox=st(1.15,2.6,rausch(45,4,240,1.1)+.35*wolke)
-    c=grau(1+.05*b+.05*b2+.04*wolke+.28*kr+.3*t);c=misch(c,np.array([.62,.40,.28]),ox*.7)
-    ab('stahl',c,.35*b+.3*b2-.5*kr-1.1*t+.7*ox*rausch(46,40,300,.3),.40+.045*b+.035*wolke-.06*kr+.4*ox,.95-.8*ox,.35)
-def mach_riffel():
-    f,n,r=foto('metal_plate',.25,.85,1,.6,1.5);hell=st(1.15,1.5,f.mean(2));ab('riffel',f*.9,NULL,r,hell*.3,1,n)
+def narbe(seed):
+    """Feine Narbung von gespritztem Kunststoff"""
+    return .10*rausch(seed,130,360,0)+.035*rausch(seed+1,40,110,.2)
+def mach_kunststoff():
+    w=rausch(10,1.5,10,1.2);kr=kratzer(12,14,20,140)
+    ab('kunststoff',grau(1+.018*w+.03*kr),narbe(13)-.15*kr,.46+.03*w+.02*rausch(14,30,200,.3)+.05*kr,NULL,.5)
+def rund(cx,cy,hx,hy,r):
+    """Abstand zum Rand eines abgerundeten Rechtecks in Pixeln, innen negativ"""
+    qx=np.abs(X*N-cx)-hx+r;qy=np.abs(Y*N-cy)-hy+r
+    return np.hypot(np.maximum(qx,0),np.maximum(qy,0))+np.minimum(np.maximum(qx,qy),0)-r
+def mach_verbund():
+    # Große, abgerundete Platte mit dunkler Dichtung in der Fuge und wenigen versenkten Schrauben
+    M=N/2;platte=rund(M,M,M-5,M-5,46);dicht=st(-2,1.5,platte);h=-7*st(-9,1,platte)
+    feld=rund(M,M,M-92,M-92,40);h+=2.6*st(5,-5,feld);linie=np.exp(-(feld/3.2)**2)
+    schr=np.zeros((N,N),np.float32);nut=np.zeros((N,N),np.float32)
+    for x in(50,M,N-50):
+        for y in(50,M,N-50):
+            if x==M and y==M:continue
+            r=np.hypot(X*N-x,Y*N-y);schr=np.maximum(schr,st(11,9.5,r));h-=2.2*st(13,10,r)
+            w=np.maximum.reduce([np.abs((X*N-x)*np.cos(t)+(Y*N-y)*np.sin(t)) for t in(0,np.pi/3,2*np.pi/3)]);nut=np.maximum(nut,st(5,4,w))
+    h-=2.5*nut;w=rausch(20,1.5,9,1.2);kr=kratzer(22,12,30,160)
+    c=1+.018*w+.025*kr-.10*linie;c=grau(c);c=misch(c,np.array([.10,.105,.11]),dicht);c=misch(c,np.array([.52,.54,.56])*1.2,schr);c=c*(1-.75*nut)[...,None]
+    ab('verbund',c,h+narbe(23)*(1-schr)-.15*kr,(.42+.03*w+.04*kr)*(1-dicht)+.85*dicht-.1*schr,schr*.8*(1-nut),.6)
+def mach_alu():
+    b=rausch(40,20,500,.1,.03,1.);w=rausch(42,1.5,10,1.2);kr=kratzer(43,16,20,140)
+    ab('alu',grau(1+.025*b+.02*w+.06*kr),.16*b-.2*kr,.36+.025*b+.02*w,np.full((N,N),.92),.35)
+def mach_noppen():
+    # Rutschfester Belag mit flachen runden Noppen, versetzt
+    n=10;u=X*n;v=Y*n;h=np.zeros((N,N),np.float32)
+    for o in(0,.5):h=np.maximum(h,st(.27,.21,np.hypot((u-o)%1-.5,(v-o)%1-.5)))
+    w=rausch(50,1.5,12,1.1)
+    ab('noppen',grau(.93+.12*h+.03*w)-.10*grau(st(.0,1,weich(h,4))*(1-h)),3.6*h+narbe(53),.62-.10*h+.03*w,NULL,.6)
 def mach_beton():
     f,n,r=foto('concrete_floor_02',.5,.6,1,.55);ab('beton',f,NULL,r,NULL,1,n)
-def mach_ziegel():
-    f,n,r=foto('factory_brick',.7,.4);ab('ziegel',f,NULL,r,NULL,1,n)
+def mach_keramik():
+    # Hitzeschutzkacheln wie an einem Raumgleiter: glatt, matt, jede einen Hauch anders
+    n=8;u=X*n;v=Y*n;i=np.floor(u).astype(int)%n;k=np.floor(v).astype(int)%n;g=np.random.default_rng(7)
+    p=np.abs(u%1-.5);q=np.abs(v%1-.5);d=(.5-np.maximum(p,q))*N/n;fuge=1-st(1.5,4,d);ton=g.normal(0,1,(n,n))[k,i];nx=g.normal(0,.014,(n,n))[k,i];ny=g.normal(0,.014,(n,n))[k,i]
+    c=grau(1+.045*ton+.02*rausch(70,3,30,1.)+.012*rausch(71,100,400,0))*(1-.72*fuge)[...,None]
+    ab('keramik',c,3.2*st(1,7,d)+.18*rausch(72,80,300,.1),.66+.04*ton+.2*fuge,NULL,.6,(nx,ny))
 def mach_stoff():
     f,n,r=foto('denim_fabric_03',.0,.5);ab('stoff',f,NULL,r,NULL,1,n)
 def mach_solar():
@@ -116,8 +103,8 @@ def mach_solar():
     for o in(-.25,0,.25):bus=np.maximum(bus,1-st(.007,.012,np.abs(u%1-.5-o)))
     fing=(1-st(.12,.3,np.abs((v*26)%1-.5)))*.16*zelle
     pol=rausch(90,10,60,.5);staub=np.clip(st(-.6,3.2,rausch(91,2,40,1.3)),0,1);bus*=zelle
-    c=np.stack([1+.1*ton+.10*pol,1+.1*ton+.10*pol,1.05+.14*ton+.12*pol],2)*(zelle*.8+.05)[...,None];c+=fing[...,None];c=misch(c,np.array([.9,.95,1.])*1.9,(1-zelle)*.55);c=misch(c,BLANK,bus*.9);c=misch(c,np.array([1.95,1.15,.55]),staub*.42)
+    c=np.stack([1+.1*ton+.10*pol,1+.1*ton+.10*pol,1.05+.14*ton+.12*pol],2)*(zelle*.8+.05)[...,None];c+=fing[...,None];c=misch(c,np.array([.9,.95,1.])*1.9,(1-zelle)*.55);c=misch(c,np.array([1.,.98,.94]),bus*.9);c=misch(c,np.array([1.95,1.15,.55]),staub*.25)
     ab('solar',c,1.2*zelle+.5*bus,.16+.55*staub,bus*.8*(1-staub),.5)
-ALLE=['lack','paneel','stahl','riffel','beton','stoff','solar','ziegel']
+ALLE=['kunststoff','verbund','alu','noppen','beton','stoff','solar','keramik']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALLE:globals()['mach_'+n]()
