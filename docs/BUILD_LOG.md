@@ -71,3 +71,12 @@ Geprüft im simulierten Browser: `tests/stationstest.py` (alle neuen Aufträge, 
 Entscheidungen (Wunsch von Markus): Wasser und Nahrung sind Vorräte der Station, leer heißt langsamer, nicht tot. Strom gilt ohne Kabel für die ganze Station. Bei Mangel laufen Luft und Pflanzen zuerst weiter. Der Sauerstofferzeuger mit Oxit bleibt als Notreserve. Neue Aufträge stehen jetzt in der Mitte: `umstellen()` in `js/main.js` rechnet alte Nummern um (Feld `qv`). Wer noch nicht beim Signal war, macht beim Strom weiter.
 
 Offen: echte Spieldauer bis zum ersten Ausflug (Ziel etwa eine Stunde), Balance von Strom und Vorräten, Platz im ersten Raum.
+
+## Sitzung 9, 2026-12-25
+Gebaut: 20 statt 12 Metallteile rund um die Kapsel. Fehlen beim Bauen, Herstellen oder Reparieren Metallteile, nimmt das Spiel Eisenbarren (1 Barren zählt wie 2 Teile), die Kostenanzeige sagt es dazu.
+
+Geprüft im simulierten Browser: Stationstest (neu: Anzahl der Teile, Ersatz durch Barren), Rauchtest, Höhlentest, Bilder von Bauleiste und Rucksack. Alle älteren Steine und Erze behalten Nummer und Platz.
+
+Entscheidungen (Wunsch von Markus): Die 12 Teile reichten genau bis zum Pflanzbeet, nicht für Bett, zweites Solarfeld und Antenne. Rezepte bleiben gleich. Die neuen Teile stehen in `scatter.js` am Ende der Startliste, damit alte Nummern gleich bleiben. Der Ersatz steht in `ersatz()` in `js/config.js`.
+
+Offen: ob die Menge beim Spielen passt.

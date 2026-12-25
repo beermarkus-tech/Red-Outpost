@@ -23,6 +23,11 @@ r=p.evaluate("()=>{const g=__ro;g.S.tod=.4;g.lauf(620);const z=g.zustand(B),n=g.
 # Nacht mit einem Solarfeld und einer Batterie, neues Beet läuft mit
 r=p.evaluate("()=>{const g=__ro;g.nutze(B);g.panelAct('saeen','kartoffel',B);g.ui.close();const a=g.S.akku;while(g.S.q===12&&g.S.day<4)g.lauf(20);return[a,g.S.q,g.S.st.nacht]}");print('Ladung am Abend',round(r[0]));ist(r[1:],[13,1],'Nacht')
 p.evaluate("()=>{__ro.save()}");s=json.loads(p.evaluate("()=>JSON.stringify(__ro.S)"))
+# Metall: 20 Teile um die Kapsel, Eisenbarren springen beim Bauen und Herstellen ein
+r=p.evaluate("""()=>{const g=__ro,alt=g.S.inv;let n=0;for(let x=-2;x<2;x++)for(let z=-2;z<2;z++)n+=g.scatter.chunk(x,z).items.filter(i=>i.kind==='metall').length;
+const t=(inv,c)=>{g.S.inv={...inv};const k=g.can(c);if(k)g.pay(c);return[k,g.S.inv.eisen||0,g.S.inv.metall||0]};
+const e=[n,t({eisen:1},{metall:2}),t({eisen:1,metall:1},{metall:2}),t({metall:3,eisen:1},{metall:2}),t({eisen:4},{eisen:4,metall:2}),t({eisen:5},{eisen:4,metall:2}),t({},{metall:1})];g.S.inv=alt;return e}""")
+ist(r,[20,[True,0,0],[True,0,1],[True,1,1],[False,4,0],[True,0,0],[False,0,0]],'Metall und Barren')
 # Ausfall: ohne Ladung bleibt nachts alles stehen, Sturm und Staub drücken die Leistung, Wischen hilft
 r=p.evaluate("""()=>{const g=__ro;g.mitte();g.S.akku=0;g.S.tod=.9;g.sim(1);const aus=[L.on,g.room.air];g.S.tod=.5;g.S.o2=1;g.sim(1);const s=g.S.objs.find(o=>o.type==='solar');s.staub=.8;g.sim(1);const z=g.zustand(s);g.nutze(s);return[aus,L.on,z.includes('abwischen'),s.staub]}""");ist(r[:3],[[False,False],True,True],'Ausfall');assert r[3]<.01,r
 r=p.evaluate("()=>{const g=__ro;g.hin(20,20);g.S.vorrat.wasser=g.S.vorrat.nahrung=0;g.S.o2=1;g.sim(100);return[g.S.hp,g.w]}");ist(r,[1,'Kein Wasser, du bist langsamer'],'Leere Vorräte')

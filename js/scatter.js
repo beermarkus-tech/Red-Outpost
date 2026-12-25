@@ -38,6 +38,7 @@ export class Scatter{
       for(let i=0;i<12;i++)s('metall',i*2.7+.15,5+i*1.35,.3);
       s('oxitader',.7,36,.9);s('oxitader',.8,39,.7);s('eisenader',-.8,44,1);s('eisenader',-.72,47.5,.8);s('silikatader',2.4,40,.95);s('silikatader',2.5,43,.7);s('eisenader',.2,58,.9);
       s('boulder',-.35,19,1.1);s('boulder2',1.5,22,1);s('boulder',3.4,20,1.3);s('boulder',-1.6,24,1.2);
+      for(let i=0;i<8;i++)s('metall',i*2.7+1.1,21+i*1.6,.3); // immer zuletzt: ältere Nummern bleiben gleich
     }
     for(let i=0;i<330;i++){const x=px(),z=pz();if(Math.hypot(x,z)<3)continue;peb.push([x,groundH(x,z),z,.03+Math.pow(r(),4)*.2,r()*6.28])}
     c={items,peb};this.cache.set(key,c);if(this.cache.size>140)this.cache.delete(this.cache.keys().next().value);return c;

@@ -1,7 +1,7 @@
 // Red Outpost: Spielablauf
 import * as THREE from '../vendor/three.min.js';
 import {clamp,lerp,smooth,rng} from './util.js';
-import {ICE,ICE_MAX,WASH,WATER_CROP,CROPS,START,CAP_O2,WRECK,DRILL,LIFT_COST,DAY,O2_TIME,OXIT_O2,CAP,CAP_BIG,GEN_MAX,GEN_BURN,SMELT_MAX,ITEMS,RECIPES,BUILD} from './config.js';
+import {ICE,ICE_MAX,WASH,WATER_CROP,CROPS,START,CAP_O2,WRECK,DRILL,LIFT_COST,DAY,O2_TIME,OXIT_O2,CAP,CAP_BIG,GEN_MAX,GEN_BURN,SMELT_MAX,ITEMS,RECIPES,BUILD,METALL_JE_EISEN,ersatz} from './config.js';
 import {Terrain,groundH,groundNormal} from './terrain.js';
 import {Scatter,KINDS} from './scatter.js';
 import {Sky} from './sky.js';
@@ -93,8 +93,8 @@ class Game{
   /* Inventar */
   weight(){let n=0;for(const k in this.S.inv)n+=this.S.inv[k];return n}
   cap(){return this.S.tools.frame?CAP_BIG:CAP}
-  can(c){return Object.entries(c).every(([k,n])=>(this.S.inv[k]||0)>=n)}
-  pay(c,m=1){for(const k in c)this.S.inv[k]=(this.S.inv[k]||0)-c[k]*m}
+  can(c){return ersatz(c,this.S.inv)>=0}
+  pay(c){const v=this.S.inv,n=ersatz(c,v);if(n>0){v.eisen-=n;v.metall=(v.metall||0)+n*METALL_JE_EISEN}for(const k in c)v[k]=(v[k]||0)-c[k]}
   give(k,n,quiet){const f=Math.min(n,this.cap()-this.weight());if(f<=0){if(this.t-(this.fullT||-9)>2){this.ui.toast('Rucksack ist voll',1);this.audio.no();this.fullT=this.t}return 0}this.S.inv[k]=(this.S.inv[k]||0)+f;if(!quiet)this.ui.toast(`+${f} ${ITEMS[k].n}`);return f}
   /* Räume */
   sealedAt(b,k){const [i,j]=k.split(',').map(Number),c=Math.cos(b.yaw),s=Math.sin(b.yaw),r=this.base.room(b.x+i*3*c+j*3*s,b.z-i*3*s+j*3*c,b.y);return!!r?.sealed}
@@ -131,7 +131,7 @@ class Game{
   mark(r){if(this.mk===r?.id)return;for(const [id,on] of[[this.mk,0],[r?.id,1]]){const m=id&&this.base.meshes.get(id);if(m)m.traverse(o=>{if(!o.isMesh)return;if(on){o.userData.m=o.material;o.material=this.redM||(this.redM=new THREE.MeshStandardMaterial({color:0xff6a55,emissive:0x661108}))}else if(o.userData.m)o.material=o.userData.m})}this.mk=r?.id}
   panelAct(a,v,o){
     const S=this.S,inv=S.inv;
-    if(a==='craft'){const r=RECIPES.find(r=>r.id===v);if(!this.can(r.cost))return;this.pay(r.cost);if(v==='pick1')S.tools.pick=1;if(v==='pick2')S.tools.pick=2;if(v==='tank'){S.tools.tank=true;S.o2/=1.75}if(v==='frame')S.tools.frame=true;if(v==='metall')inv.metall=(inv.metall||0)+2;this.tools();this.audio.craft();this.ui.toast(r.n+' fertig')}
+    if(a==='craft'){const r=RECIPES.find(r=>r.id===v);if(!this.can(r.cost))return;this.pay(r.cost);if(v==='pick1')S.tools.pick=1;if(v==='pick2')S.tools.pick=2;if(v==='tank'){S.tools.tank=true;S.o2/=1.75}if(v==='frame')S.tools.frame=true;if(v==='metall')inv.metall=(inv.metall||0)+METALL_JE_EISEN;this.tools();this.audio.craft();this.ui.toast(r.n+' fertig')}
     if(a==='lift'){if(!this.can(LIFT_COST)||S.cave.fixed)return;this.pay(LIFT_COST);S.cave.fixed=1;this.audio.craft();this.ui.toast('Aufzug repariert');this.save();return this.ui.close()}
     if(a==='fuel'){const n=Math.min(+v,inv.oxit||0,GEN_MAX-o.fuel);o.fuel+=n;inv.oxit-=n;this.audio.o2()}
     if(a==='schmelzen'){const n=Math.min(+v,inv.eis||0,ICE_MAX-o.eis);o.eis+=n;inv.eis-=n;this.audio.pick()}

@@ -1,11 +1,13 @@
 // Anzeigen, Bauleiste und Fenster
 import {NR} from './version.js';
 import {solarKw,akkuMax,verbrauch,wasserProTag} from './station.js';
-import {WASH,WATER_CROP,CROPS,ICE_MAX,WATER_MAX,EAT,LIFT_COST,ITEMS,RECIPES,BUILD,SMELT,SMELT_MAX,GEN_MAX,GEN_BURN} from './config.js';
+import {WASH,WATER_CROP,CROPS,ICE_MAX,WATER_MAX,EAT,LIFT_COST,ITEMS,RECIPES,BUILD,SMELT,SMELT_MAX,GEN_MAX,GEN_BURN,METALL_JE_EISEN,ersatz} from './config.js';
 const $=id=>document.getElementById(id);
 const I={bag:'<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0v11H6zM9 9V5a3 3 0 0 1 6 0v4M9 14h6v6H9z"/></svg>',build:'<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4zM10 20v-6h4v6"/></svg>',menu:'<svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>',lamp:'<svg viewBox="0 0 24 24"><path d="M4 9h7l4-3v12l-4-3H4zM18 9l3-1M18 12h3M18 15l3 1"/></svg>',
   jump:'<svg viewBox="0 0 24 24"><path d="M12 19V6M6 12l6-6 6 6"/></svg>',pick:'<svg viewBox="0 0 24 24"><path d="M4 20 14 10M6 5c5-1 10 2 13 9M12 5l7 7"/></svg>',hand:'<svg viewBox="0 0 24 24"><path d="M7 13V6.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V5.500a1.500 1.500 0 0 1 3 0V13V9a1.500 1.500 0 0 1 3 0v6a6 6 0 0 1-6 6h-1c-3 0-4-2-6-5l-2-3c1-1.500 2-1 3 0z"/></svg>',ok:'<svg viewBox="0 0 24 24"><path d="m5 13 5 5L19 7"/></svg>'};
-export const costHtml=(c,inv)=>Object.entries(c).map(([k,n])=>`<span class="c${(inv[k]||0)<n?' miss':''}">${ITEMS[k].n} ${Math.min(inv[k]||0,999)}/${n}</span>`).join('');
+export const costHtml=(c,inv)=>Object.entries(c).map(([k,n])=>{
+  const da=inv[k]||0,b=k==='metall'&&da<n?Math.ceil((n-da)/METALL_JE_EISEN):0,geht=b&&(inv.eisen||0)>=(c.eisen||0)+b;
+  return`<span class="c${da<n&&!geht?' miss':''}">${ITEMS[k].n} ${Math.min(da,999)}/${n}${geht?` (dafür ${b} Eisenbarren)`:''}</span>`}).join('');
 export class UI{
   constructor(g){this.g=g;this.open=null;this.foc=0;this.txt={};
     $('bBag').innerHTML=I.bag;$('bBuild').innerHTML=I.build;$('bMenu').innerHTML=I.menu;$('bLamp').innerHTML=I.lamp;$('bJump').innerHTML=I.jump;
@@ -39,7 +41,7 @@ export class UI{
   building(on,sel,demo,S,msg){
     $('bbar').classList.toggle('off',!on);$('hud').classList.toggle('building',on);$('bBuild').classList.toggle('on',on);if(!on)return;
     const d=BUILD[sel];this.t('binfo',demo?`<b>Abreißen</b> <span class="c">${msg||'Schau ein Bauteil an, du bekommst alles Material zurück.'}</span>`:`<b>${d.n}</b>${costHtml(d.cost,S.inv)}${msg?`<span class="c miss">${msg}</span>`:''}`);
-    [...$('bitems').children].forEach((b,i)=>{b.className=(i===sel&&!demo?'sel ':'')+(Object.entries(BUILD[i].cost).some(([k,n])=>(S.inv[k]||0)<n)?'no':'')});$('bDemo').classList.toggle('on',demo);
+    [...$('bitems').children].forEach((b,i)=>{b.className=(i===sel&&!demo?'sel ':'')+(ersatz(BUILD[i].cost,S.inv)<0?'no':'')});$('bDemo').classList.toggle('on',demo);
     if(this.ls!==sel){this.ls=sel;const c=$('bitems').children[sel],p=$('bitems');p.scrollTo({left:c.offsetLeft-p.offsetLeft-p.clientWidth/2+c.clientWidth/2,behavior:'smooth'})}
   }
   /* Fenster */

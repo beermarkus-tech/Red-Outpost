@@ -27,7 +27,7 @@ export const ITEMS={
 export const RECIPES=[
   {id:'pick1',n:'Spitzhacke',d:'Baut Felsen und Erzadern ab.',cost:{stein:3,metall:2},once:s=>s.tools.pick>=1},
   {id:'pick2',n:'Eisenspitzhacke',d:'Doppelt so schnell, mehr Ertrag.',cost:{eisen:4,metall:2},need:s=>s.tools.pick>=1,once:s=>s.tools.pick>=2},
-  {id:'metall',n:'2 Metallteile',d:'Für Türen, Lampen und Geräte.',cost:{eisen:1}},
+  {id:'metall',n:'2 Metallteile',d:'Beim Bauen nimmst du fehlende Metallteile auch direkt aus Eisenbarren.',cost:{eisen:1}},
   {id:'tank',n:'Großer Sauerstofftank',d:'75 % mehr Luft für weite Wege.',cost:{eisen:4,glas:2},once:s=>s.tools.tank},
   {id:'frame',n:'Tragegestell',d:'Du trägst doppelt so viel.',cost:{eisen:3,metall:3},once:s=>s.tools.frame}
 ];
@@ -47,4 +47,9 @@ export const BUILD=[
   {id:'lamp',n:'Lampe',k:'obj',r:.18,cost:{metall:1,silikat:1}},
   {id:'antenna',n:'Antenne',k:'obj',r:.4,cost:{eisen:3,glas:1,metall:1}}
 ];
+export const METALL_JE_EISEN=2;             // so viele Metallteile ergibt ein Eisenbarren
 export const SMELT={eisenerz:'eisen',silikat:'glas'};
+// Eisenbarren, die für fehlende Metallteile einspringen. -1: Material reicht nicht
+export const ersatz=(c,inv)=>{
+  const n=Math.ceil(Math.max(0,(c.metall||0)-(inv.metall||0))/METALL_JE_EISEN);
+  return Object.entries(c).every(([k,v])=>k==='metall'||(inv[k]||0)>=v)&&(!n||(inv.eisen||0)>=(c.eisen||0)+n)?n:-1};
