@@ -21,3 +21,14 @@ Großer Tank, Bohrturm im Krater, Aufzug reparieren, 40 Meter hinunterfahren, Br
 
 ## Ideen für später (nicht beschlossen)
 Kleiner Reaktor für Staubstürme, Marsboden auf dem Dach gegen Strahlung, Förderbänder und automatischer Abbau, Rover, tiefere Höhlen unter dem See, mehrstöckige Basis, zweiter Himmelskörper ohne Ladebildschirm.
+
+### Röhrenwelt (Idee von Markus, 2026-12-26, vorerst nicht bauen)
+Die Landschaft biegt sich im Kreis nach oben, man läuft wie in einer riesigen Röhre oder Hohlkugel. Wer nach oben schaut, sieht die andere Seite des Planeten.
+
+Erste Einschätzung, noch nicht am Code geprüft:
+- Die Landschaft würde nur beim Zeichnen gebogen, das Spiel rechnet darunter flach weiter. Laufen und Bauen könnten so weitgehend bleiben.
+- Die Röhre ist einfacher als die Hohlkugel, weil sich eine flache Karte ohne Verzerrung aufrollen lässt.
+- Die ferne Seite ist ständig im Bild und bräuchte fürs Tablet eine vereinfachte Fassung.
+- Himmel, Sonne und Staub müssten neu gedacht werden, etwa mit einer Lichtquelle in der Mitte.
+
+Vorschlag von Claude, von Markus nicht entschieden: Der normale Mars bleibt, die Röhre wird ein eigener Ort (zum Beispiel eine außerirdische Anlage unter dem Krater) oder ein zuschaltbarer Spaßmodus.

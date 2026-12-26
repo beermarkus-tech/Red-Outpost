@@ -80,3 +80,8 @@ Geprüft im simulierten Browser: Stationstest (neu: Anzahl der Teile, Ersatz dur
 Entscheidungen (Wunsch von Markus): Die 12 Teile reichten genau bis zum Pflanzbeet, nicht für Bett, zweites Solarfeld und Antenne. Rezepte bleiben gleich. Die neuen Teile stehen in `scatter.js` am Ende der Startliste, damit alte Nummern gleich bleiben. Der Ersatz steht in `ersatz()` in `js/config.js`.
 
 Offen: ob die Menge beim Spielen passt.
+
+## Sitzung 10, 2026-12-26
+Aufgeschrieben: Markus' Idee einer Röhrenwelt steht in `docs/DESIGN.md` unter den Ideen für später. Am Spiel wurde nichts geändert, nur die Build-Nummer ist gestiegen.
+
+Offen: ob und wie die Röhrenwelt gebaut wird, die technische Einschätzung ist nicht am Code geprüft.
